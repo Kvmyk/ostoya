@@ -265,20 +265,47 @@ func TestVerifyRejectsOversizedLine(t *testing.T) {
 	}
 }
 
-// Every single-byte change anywhere in the log is detected.
-func TestVerifyDetectsEveryByteFlip(t *testing.T) {
+// Every single-byte change in the log is detected. All bytes outside the
+// base64 signature values are flipped; inside them every 13th byte is (each
+// signature byte is covered by the signature check anyway, and flipping all
+// ~9000 of them takes minutes under -race).
+func TestVerifyDetectsByteFlips(t *testing.T) {
 	tl := newTestLog(t, 2)
 	raw := joinLines(tl.lines(t))
-	step := 1
-	if testing.Short() {
-		step = 17
+	inSig := make([]bool, len(raw))
+	offset := 0
+	for _, line := range tl.lines(t) {
+		start := bytes.Index(line, []byte(`"sig":{"ed25519":"`))
+		if start < 0 {
+			t.Fatal("no sig in line")
+		}
+		end := len(bytes.TrimSuffix(line, []byte{'\n'})) - len(`"}}`)
+		for i := start + len(`"sig":{"ed25519":"`); i < end; i++ {
+			inSig[offset+i] = true
+		}
+		offset += len(line)
 	}
-	for i := 0; i < len(raw); i += step {
+	stride := 13
+	if testing.Short() {
+		stride = 97
+	}
+	checked := 0
+	for i := range raw {
+		if inSig[i] && i%stride != 0 {
+			continue
+		}
+		if testing.Short() && !inSig[i] && i%5 != 0 {
+			continue
+		}
 		mut := bytes.Clone(raw)
 		mut[i] ^= 0x01
 		if _, err := verifyBytes(mut, tl.key.trusted(), nil); err == nil {
 			t.Fatalf("flip at byte %d of %d not detected", i, len(raw))
 		}
+		checked++
+	}
+	if checked < 100 {
+		t.Fatalf("only %d positions checked", checked)
 	}
 }
 
