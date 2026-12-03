@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "apiVersion": { "const": "ostoya.dev/v1" },
+    "kind": { "const": "CryptoLevels" },
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "version": { "type": "integer", "minimum": 1 },
+        "issued": { "type": "string", "format": "date" },
+        "sources": {
+          "type": "array",
+          "items": { "type": "string", "format": "uri" },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      },
+      "required": ["name", "version", "issued", "sources"],
+      "additionalProperties": false
+    },
+    "spec": {
+      "type": "object",
+      "properties": {
+        "targetLevel": { "type": "integer", "minimum": 1, "maximum": 3 },
+        "ignored": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "category": { "$ref": "#/$defs/category" },
+              "name": { "$ref": "#/$defs/name" }
+            },
+            "required": ["category", "name"],
+            "additionalProperties": false
+          },
+          "uniqueItems": true
+        },
+        "algorithms": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "category": { "$ref": "#/$defs/category" },
+              "name": { "$ref": "#/$defs/name" },
+              "level": { "type": "integer", "minimum": 0, "maximum": 3 },
+              "minBits": { "type": "integer", "minimum": 1 },
+              "requireBits": { "type": "boolean" }
+            },
+            "required": ["category", "name", "level"],
+            "dependentRequired": { "requireBits": ["minBits"] },
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      },
+      "required": ["targetLevel", "ignored", "algorithms"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["apiVersion", "kind", "metadata", "spec"],
+  "additionalProperties": false,
+  "$defs": {
+    "category": {
+      "enum": ["ssh-kex", "ssh-cipher", "ssh-mac", "ssh-hostkey", "tls-proto", "tls-group", "tls-cipher", "cert-key", "wg-psk"]
+    },
+    "name": { "type": "string", "pattern": "^[A-Za-z0-9._@+-]+$" }
+  }
+}
