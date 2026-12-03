@@ -53,7 +53,7 @@ func (k testKey) assertNotIn(t *testing.T, where string, data []byte) {
 			[]byte(base64.StdEncoding.EncodeToString(seed)),
 			[]byte(base64.RawStdEncoding.EncodeToString(seed)),
 			[]byte(base64.URLEncoding.EncodeToString(seed)),
-			[]byte(fmt.Sprint(seed)),
+			[]byte(fmt.Sprintf("%v", seed)),
 		} {
 			if bytes.Contains(data, form) {
 				t.Fatalf("%s contains private key material", where)
@@ -197,4 +197,33 @@ func buildLog(k *signing.PrivateKey, n int) ([]byte, error) {
 		prev = lineHash(line)
 	}
 	return b.Bytes(), nil
+}
+
+// readInDir reads name through an os.Root on dir, so test file access
+// cannot leave the test directory.
+func readInDir(t *testing.T, dir, name string) []byte {
+	t.Helper()
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = root.Close() }()
+	data, err := root.ReadFile(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return data
+}
+
+// writeInDir writes name (mode 0600) through an os.Root on dir.
+func writeInDir(t *testing.T, dir, name string, data []byte) {
+	t.Helper()
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = root.Close() }()
+	if err := root.WriteFile(name, data, 0o600); err != nil {
+		t.Fatal(err)
+	}
 }
