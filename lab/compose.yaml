@@ -16,6 +16,9 @@ x-target: &target
 x-target-volumes:
   - &client-pub lab-client-pub:/lab/client-pub:ro
   - &hostkeys lab-hostkeys:/lab/hostkeys
+  # Public TLS certificates (nginx leaves, Caddy internal root) for the
+  # itest runner trust store. Keys never go here.
+  - &tls-public lab-tls:/lab/tls
 
 x-health: &health
   interval: 3s
@@ -29,7 +32,7 @@ x-ssh-health: &ssh-health
 
 x-nginx-health: &nginx-health
   <<: *health
-  test: [CMD-SHELL, 'test -s "/lab/hostkeys/$$LAB_NAME" && ssh-keyscan -T 2 127.0.0.1 >/dev/null && curl -kfsS https://localhost/health']
+  test: [CMD-SHELL, 'test -s "/lab/hostkeys/$$LAB_NAME" && test -s "/lab/tls/$$LAB_NAME.crt" && ssh-keyscan -T 2 127.0.0.1 >/dev/null && curl -fsS --cacert "/lab/tls/$$LAB_NAME.crt" --resolve "$$LAB_NAME:443:127.0.0.1" "https://$$LAB_NAME/health"']
 
 x-wireguard: &wireguard
   <<: *target
@@ -99,7 +102,7 @@ services:
       args:
         DEBIAN_RELEASE: "12"
     environment: {LAB_NAME: nginx-old}
-    volumes: [*client-pub, *hostkeys]
+    volumes: [*client-pub, *hostkeys, *tls-public]
     healthcheck: *nginx-health
 
   nginx-new:
@@ -110,7 +113,7 @@ services:
       args:
         DEBIAN_RELEASE: "13"
     environment: {LAB_NAME: nginx-new}
-    volumes: [*client-pub, *hostkeys]
+    volumes: [*client-pub, *hostkeys, *tls-public]
     healthcheck: *nginx-health
 
   caddy:
@@ -127,9 +130,10 @@ services:
       - caddy-config:/config
       - *client-pub
       - *hostkeys
+      - *tls-public
     healthcheck:
       <<: *health
-      test: [CMD-SHELL, 'test -s "/lab/hostkeys/$$LAB_NAME" && nc -z 127.0.0.1 22 && wget -q -O /dev/null https://caddy/health']
+      test: [CMD-SHELL, 'test -s "/lab/hostkeys/$$LAB_NAME" && test -s /lab/tls/caddy.crt && nc -z 127.0.0.1 22 && wget -q -O /dev/null https://caddy/health']
 
   wg-a:
     <<: *wireguard
@@ -233,7 +237,10 @@ services:
     image: golang:1.27
     profiles: [itest]
     working_dir: /src
+    # Trust only the published lab certificates (Go reads SSL_CERT_FILE).
+    entrypoint: [sh, -ec, 'cat /lab/tls/*.crt >/tmp/lab-roots.pem; exec "$$@"', lab-trust]
     environment:
+      SSL_CERT_FILE: /tmp/lab-roots.pem
       GOPROXY: "off"
       GOFLAGS: -mod=readonly
       GOTOOLCHAIN: local
@@ -245,6 +252,7 @@ services:
       - ostoya-gocache:/root/.cache
       - lab-client:/lab/client:ro
       - lab-hostkeys:/lab/hostkeys:ro
+      - lab-tls:/lab/tls:ro
     command: [go, test, -race, -count=1, -tags, integration, ./...]
 
 networks:
@@ -255,6 +263,7 @@ volumes:
   lab-client:
   lab-client-pub:
   lab-hostkeys:
+  lab-tls:
   ostoya-gomod:
     external: true
   ostoya-gocache:
