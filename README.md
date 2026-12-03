@@ -3,7 +3,7 @@
 Adaptive cryptographic and attack defense for homelabs and small businesses.
 The name `ostoya` is a working name.
 
-> **Status: K1 (crypto scan) in progress. Not usable yet.** `ostoya crypto
+> **Status: K2 (crypto policies and plan) in progress. Not usable yet.** `ostoya crypto
 > scan` probes and inspects services; it changes nothing on them. `ostoya-trap`
 > only prints help and its version.
 
@@ -42,6 +42,38 @@ unknown. A service gets level 0 if any enabled protocol, key exchange or key is
 forbidden or unknown, and otherwise the level of its best key exchange. Reports
 also show the weakest accepted level. See
 [ADR 0006](docs/adr/0006-crypto-levels-and-reports.md).
+
+## Crypto plan
+
+```sh
+ostoya crypto plan --profile baseline.profile.json \
+  --inspect ostoya@server.example --identity ./id_ostoya --known-hosts ./known_hosts \
+  --audit-log ./audit.jsonl --audit-key ./audit.key
+```
+
+Standard output holds only unified diffs of the files ostoya would write, with
+the host in each label. Pending actions (SSH host keys, certificates, WireGuard
+preshared keys) and problems go to standard error. Nothing on the hosts changes.
+The files take effect only with the include hooks of
+[ADR 0008](docs/adr/0008-crypto-plan-and-version-constraints.md).
+
+The profile is verified first, then compared with the last accepted one and
+recorded in the audit log. Hosts are contacted only after that. The audit head
+is kept next to the log unless `--audit-head` names another file. Until
+`ostoya init` exists, an audit key can be created with
+`go run ./tools/profilesign keygen -key <path>`; use a different key than for
+signing profiles.
+
+`--allow-downgrade` accepts a weaker profile only if standard input and error are
+a terminal and you type `name@version`.
+
+| Status | Meaning |
+| --- | --- |
+| 0 | Planned. |
+| 1 | A file, the audit log or a host failed, or a service could not be planned. |
+| 2 | Usage error. |
+| 3 | The profile was rejected, or a downgrade was not confirmed. Nothing is written to standard output. |
+| 4 | A service cannot reach the minimum level of the profile. |
 
 ## Crypto profiles
 

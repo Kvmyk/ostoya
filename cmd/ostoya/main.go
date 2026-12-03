@@ -1,6 +1,7 @@
 // Command ostoya is the command line interface of ostoya.
 //
-// At the current stage the help, version and crypto scan commands exist.
+// At the current stage the help, version, crypto scan and crypto plan commands
+// exist.
 package main
 
 import (
@@ -20,6 +21,9 @@ Usage:
   ostoya crypto scan [flags]
                     Classify the cryptography of services and write a report.
                     See "ostoya crypto scan --help".
+  ostoya crypto plan [flags]
+                    Print the changes that bring hosts to a signed crypto
+                    profile. See "ostoya crypto plan --help".
 `
 
 func main() {
@@ -32,10 +36,14 @@ func run(args []string, stdout, stderr io.Writer) int {
 	return runWith(context.Background(), defaultDeps(), args, stdout, stderr)
 }
 
-// runWith is run with replaceable dependencies of the scan command.
+// runWith is run with replaceable dependencies of the scan command. Tests of
+// the plan command call runPlan.
 func runWith(ctx context.Context, deps scanDeps, args []string, stdout, stderr io.Writer) int {
 	if len(args) >= 2 && args[0] == "crypto" && args[1] == "scan" {
 		return runScan(ctx, deps, args[2:], stdout, stderr)
+	}
+	if len(args) >= 2 && args[0] == "crypto" && args[1] == "plan" {
+		return runPlan(ctx, defaultPlanDeps(), args[2:], stdout, stderr)
 	}
 	if len(args) == 1 {
 		switch args[0] {
