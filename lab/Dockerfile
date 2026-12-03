@@ -18,7 +18,8 @@ CMD ["sh", "-ec", "sh /usr/local/bin/lab-sshd; exec /usr/sbin/sshd -D -e"]
 FROM target AS nginx
 RUN apt-get update && apt-get install -y --no-install-recommends nginx curl && rm -rf /var/lib/apt/lists/*
 COPY nginx.conf /etc/nginx/nginx.conf
-CMD ["sh", "-ec", "sh /usr/local/bin/lab-sshd; /usr/sbin/sshd -e; umask 077; openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 7 -subj /CN=nginx -keyout /run/nginx.key -out /run/nginx.crt; chmod 0644 /run/nginx.crt; exec nginx -g 'daemon off;'"]
+COPY nginx-start.sh /usr/local/bin/lab-nginx
+CMD ["sh", "-ec", "sh /usr/local/bin/lab-sshd; /usr/sbin/sshd -e; exec sh /usr/local/bin/lab-nginx"]
 
 FROM target AS wireguard
 RUN apt-get update && apt-get install -y --no-install-recommends wireguard-go wireguard-tools iproute2 iputils-ping && rm -rf /var/lib/apt/lists/*
@@ -30,7 +31,8 @@ RUN apk add --no-cache openssh-server \
     && adduser -D -s /bin/sh ostoya && sed -i -E 's/^ostoya:[^:]*:/ostoya:*:/' /etc/shadow
 COPY sshd_config /etc/ssh/sshd_config
 COPY target-sshd.sh /usr/local/bin/lab-sshd
-CMD ["sh", "-ec", "sh /usr/local/bin/lab-sshd; /usr/sbin/sshd -e; exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile"]
+COPY caddy-root.sh /usr/local/bin/lab-caddy-root
+CMD ["sh", "-ec", "sh /usr/local/bin/lab-sshd; /usr/sbin/sshd -e; sh /usr/local/bin/lab-caddy-root & exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile"]
 
 FROM base AS keygen
 RUN apt-get update && apt-get install -y --no-install-recommends openssh-client && rm -rf /var/lib/apt/lists/*
