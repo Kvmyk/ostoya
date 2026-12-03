@@ -8,10 +8,8 @@ import (
 
 	"github.com/Kvmyk/ostoya/internal/core/apply"
 	"github.com/Kvmyk/ostoya/internal/core/plan"
-	"github.com/Kvmyk/ostoya/internal/core/policy"
 	"github.com/Kvmyk/ostoya/internal/core/transport"
 	"github.com/Kvmyk/ostoya/internal/core/transport/transporttest"
-	"github.com/Kvmyk/ostoya/internal/crypto/inventory"
 	"github.com/Kvmyk/ostoya/internal/crypto/plugins"
 	pt "github.com/Kvmyk/ostoya/internal/crypto/plugins/internal/plugintest"
 )
@@ -167,9 +165,6 @@ func TestNoPrivateKeyMaterialInStateOrErrors(t *testing.T) {
 
 func TestLaterStagesNotImplemented(t *testing.T) {
 	p := New(&transporttest.Fake{})
-	if _, err := p.Plan(context.Background(), inventory.State{}, policy.Profile{}); !errors.Is(err, plugins.ErrNotImplemented) {
-		t.Errorf("Plan error = %v", err)
-	}
 	if _, err := p.Apply(context.Background(), host, plan.Change{}); !errors.Is(err, plugins.ErrNotImplemented) {
 		t.Errorf("Apply error = %v", err)
 	}

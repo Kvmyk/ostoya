@@ -1,4 +1,7 @@
 https://caddy {
-    tls internal
+    tls internal {
+        # Ostoya managed TLS subdirectives (docs/adr/0008).
+        import /etc/caddy/ostoya/*.caddy
+    }
     respond /health "ok" 200
 }

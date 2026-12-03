@@ -1,3 +1,6 @@
+# First: sshd keeps the first value of a keyword, so the Ostoya drop-in
+# (sshd_config.d/50-ostoya.conf, docs/adr/0008) must come before the rest.
+Include /etc/ssh/sshd_config.d/*.conf
 PermitRootLogin no
 PasswordAuthentication no
 KbdInteractiveAuthentication no
