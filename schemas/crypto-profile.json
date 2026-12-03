@@ -1,0 +1,163 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "apiVersion": {
+      "const": "ostoya.dev/v1"
+    },
+    "kind": {
+      "const": "CryptoProfile"
+    },
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "issued": {
+          "type": "string",
+          "minLength": 1,
+          "format": "date"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "format": "uri"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "issued",
+        "sources"
+      ],
+      "additionalProperties": false
+    },
+    "spec": {
+      "type": "object",
+      "properties": {
+        "minimumLevel": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "tls": {
+          "type": "object",
+          "properties": {
+            "protocols": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            "groups": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "protocols",
+            "groups"
+          ],
+          "additionalProperties": false
+        },
+        "ssh": {
+          "type": "object",
+          "properties": {
+            "kex": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            "hostKeys": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "kex",
+            "hostKeys"
+          ],
+          "additionalProperties": false
+        },
+        "wireguard": {
+          "type": "object",
+          "properties": {
+            "requirePSK": {
+              "type": "boolean"
+            },
+            "pskRotationDays": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "requirePSK",
+            "pskRotationDays"
+          ],
+          "additionalProperties": false
+        },
+        "certificates": {
+          "type": "object",
+          "properties": {
+            "keyType": {
+              "type": "string",
+              "minLength": 1
+            },
+            "maxLifetimeDays": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "keyType",
+            "maxLifetimeDays"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "minimumLevel",
+        "tls",
+        "ssh",
+        "wireguard",
+        "certificates"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "apiVersion",
+    "kind",
+    "metadata",
+    "spec"
+  ],
+  "additionalProperties": false
+}
