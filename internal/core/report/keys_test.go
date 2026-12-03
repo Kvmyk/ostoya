@@ -5,6 +5,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/Kvmyk/ostoya/internal/core/report"
 )
@@ -78,7 +79,7 @@ func TestInvariantNoPrivateKeyInReports(t *testing.T) {
 }
 
 func TestSanitizeMessage(t *testing.T) {
-	if got := report.SanitizeMessage("a\r\n\x1b[31mb\xff"); strings.ContainsAny(got, "\r\n\x1b\xff") {
+	if got := report.SanitizeMessage("a\r\n\x1b[31mb\xff"); strings.ContainsAny(got, "\r\n\x1b") || !utf8.ValidString(got) {
 		t.Errorf("not sanitised: %q", got)
 	}
 	if got := report.SanitizeMessage(strings.Repeat("é ", 2000)); len(got) > 520 {
