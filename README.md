@@ -51,8 +51,11 @@ ostoya crypto plan --profile baseline.profile.json \
   --audit-log ./audit.jsonl --audit-key ./audit.key
 ```
 
-> In development: the command verifies and records the profile and inspects the
-> hosts, but cannot render the changes yet, so it ends with status 1.
+Standard output holds only unified diffs of the files ostoya would write, with
+the host in each label. Pending actions (SSH host keys, certificates, WireGuard
+preshared keys) and problems go to standard error. Nothing on the hosts changes.
+The files take effect only with the include hooks of
+[ADR 0008](docs/adr/0008-crypto-plan-and-version-constraints.md).
 
 The profile is verified first, then compared with the last accepted one and
 recorded in the audit log. Hosts are contacted only after that. The audit head
@@ -67,7 +70,7 @@ a terminal and you type `name@version`.
 | Status | Meaning |
 | --- | --- |
 | 0 | Planned. |
-| 1 | A file, the audit log or a host failed. |
+| 1 | A file, the audit log or a host failed, or a service could not be planned. |
 | 2 | Usage error. |
 | 3 | The profile was rejected, or a downgrade was not confirmed. Nothing is written to standard output. |
 | 4 | A service cannot reach the minimum level of the profile. |
