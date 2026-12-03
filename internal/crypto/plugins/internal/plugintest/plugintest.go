@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Kvmyk/ostoya/internal/core/policy"
 	"github.com/Kvmyk/ostoya/internal/core/transport"
 	"github.com/Kvmyk/ostoya/internal/core/transport/transporttest"
 )
@@ -98,4 +99,43 @@ func HasPrefix(list []string, prefix string) bool {
 		}
 	}
 	return false
+}
+
+// Profile returns the baseline profile of SPEC section 7, built in code for
+// tests. hostKeys uses the key type spelling of the SPEC example; plugins
+// also accept level table names such as "ssh-ed25519".
+func Profile() policy.Profile {
+	return policy.Profile{
+		APIVersion: "ostoya.dev/v1",
+		Kind:       "CryptoProfile",
+		Metadata:   policy.Metadata{Name: "baseline-test", Version: 1, Issued: "2026-12-03", Sources: []string{"https://www.openssh.org/pq.html"}},
+		Spec: policy.Settings{
+			MinimumLevel: 2,
+			TLS:          policy.TLS{Protocols: []string{"TLSv1.3"}, Groups: []string{"X25519MLKEM768", "X25519"}},
+			SSH: policy.SSH{
+				Kex:      []string{"mlkem768x25519-sha256", "sntrup761x25519-sha512@openssh.com", "curve25519-sha256"},
+				HostKeys: []string{"ed25519"},
+			},
+			WireGuard:    policy.WireGuard{RequirePSK: true, PSKRotationDays: 30},
+			Certificates: policy.Certificates{KeyType: "ecdsa-p384", MaxLifetimeDays: 90},
+		},
+	}
+}
+
+// ManagedAbsent answers the managed file check for path: every parent
+// directory exists and is safe, the file does not exist.
+func ManagedAbsent(f *transporttest.Fake, path string) {
+	args := []string{"-c", "%n|%F|%u|%a|%s", "--", "/"}
+	var out strings.Builder
+	out.WriteString("/|directory|0|755|4096\n")
+	cur := ""
+	parts := strings.Split(strings.TrimPrefix(path, "/"), "/")
+	for i, p := range parts {
+		cur += "/" + p
+		args = append(args, cur)
+		if i < len(parts)-1 {
+			out.WriteString(cur + "|directory|0|755|4096\n")
+		}
+	}
+	f.Responses[transport.Command{Path: "/usr/bin/stat", Args: args}.String()] = transport.Result{Stdout: []byte(out.String()), ExitCode: 1}
 }
