@@ -1,0 +1,36 @@
+version: "2"
+
+run:
+  build-tags:
+    - integration
+
+linters:
+  default: standard
+  enable:
+    - bodyclose
+    - contextcheck
+    - errorlint
+    - forbidigo
+    - gosec
+    - nilerr
+    - noctx
+  settings:
+    forbidigo:
+      # AGENTS.md: no panic in production code.
+      forbid:
+        - pattern: ^panic$
+          msg: return an error instead of calling panic
+  exclusions:
+    rules:
+      # The panic ban covers production code only, see docs/adr/0003.
+      - path: _test\.go
+        linters:
+          - forbidigo
+
+formatters:
+  enable:
+    - gofmt
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
