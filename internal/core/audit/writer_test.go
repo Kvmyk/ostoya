@@ -121,9 +121,7 @@ func TestOpenRecoversHeadOneBehind(t *testing.T) {
 	if err := w.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(tl.head, oldHead, 0o600); err != nil {
-		t.Fatal(err)
-	}
+	writeInDir(t, tl.dir, filepath.Base(tl.head), oldHead)
 	res, err := VerifyFile(context.Background(), tl.path, tl.head, tl.key.trusted())
 	if err != nil || res.BeyondHead != 1 {
 		t.Fatalf("VerifyFile: %+v %v", res, err)
@@ -274,10 +272,7 @@ func TestLogAndHeadContainNoKeyMaterial(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, p := range []string{tl.path, tl.head} {
-		raw, err := os.ReadFile(p)
-		if err != nil {
-			t.Fatal(err)
-		}
+		raw := readInDir(t, tl.dir, filepath.Base(p))
 		tl.key.assertNotIn(t, filepath.Base(p), raw)
 	}
 }

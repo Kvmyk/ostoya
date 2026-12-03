@@ -26,7 +26,7 @@ func secretForms(t *testing.T, k *PrivateKey) []string {
 			base64.StdEncoding.EncodeToString(seed),
 			base64.RawStdEncoding.EncodeToString(seed),
 			base64.URLEncoding.EncodeToString(seed),
-			fmt.Sprint(seed),
+			fmt.Sprintf("%v", seed),
 			fmt.Sprintf("%#v", seed),
 		)
 	}
@@ -70,7 +70,7 @@ func TestWriteKeyFileNeverOverwrites(t *testing.T) {
 	if err := WriteKeyFile(path, mustKey(t)); err == nil {
 		t.Fatal("existing key file overwritten")
 	}
-	got, err := os.ReadFile(path)
+	got, err := os.ReadFile(filepath.Clean(path))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -86,7 +86,7 @@ func TestLoadKeyFileRejectsMalformed(t *testing.T) {
 	if err := WriteKeyFile(good, k); err != nil {
 		t.Fatal(err)
 	}
-	raw, err := os.ReadFile(good)
+	raw, err := os.ReadFile(filepath.Clean(good))
 	if err != nil {
 		t.Fatal(err)
 	}

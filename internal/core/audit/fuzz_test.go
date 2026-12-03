@@ -35,8 +35,9 @@ func FuzzVerify(f *testing.F) {
 		if !bytes.HasPrefix(valid, data) {
 			t.Fatalf("accepted %d bytes that are not a prefix of the valid log", len(data))
 		}
-		if uint64(bytes.Count(data, []byte("\n"))) != res.Entries {
-			t.Fatalf("entry count %d does not match lines", res.Entries)
+		lines := bytes.Count(data, []byte("\n"))
+		if lines < 0 || uint64(lines) != res.Entries {
+			t.Fatalf("entry count %d does not match %d lines", res.Entries, lines)
 		}
 	})
 }
