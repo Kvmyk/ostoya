@@ -16,6 +16,7 @@ import (
 	"github.com/Kvmyk/ostoya/internal/core/signing"
 	"github.com/Kvmyk/ostoya/internal/core/transport"
 	"github.com/Kvmyk/ostoya/internal/crypto/inventory"
+	"github.com/Kvmyk/ostoya/policies"
 )
 
 // All keys are generated when the tests run. Nothing is committed.
@@ -107,6 +108,12 @@ type planFixture struct {
 
 func newPlanFixture(t *testing.T) *planFixture {
 	t.Helper()
+	// policy.Accept verifies an embedded baseline with the same verifier as
+	// the candidate, which the keys generated here cannot satisfy. There is
+	// deliberately no way to remove the baseline (docs/adr/0009).
+	if _, ok := policies.BaselineProfile(); ok {
+		t.Fatal("a baseline profile is embedded: these tests need a decision on how to accept test keys, see docs/adr/0009")
+	}
 	f := &planFixture{t: t, dir: t.TempDir(), maintainer: testKey(t), auditKey: testKey(t)}
 	if err := signing.WriteKeyFile(f.path("audit.key"), f.auditKey); err != nil {
 		t.Fatal(err)
@@ -475,8 +482,6 @@ func TestPlanExitStatus(t *testing.T) {
 			change: func(f *planFixture) { f.deps.inspector = empty }},
 		{name: "planner failure", code: 1, stderr: "render failed",
 			change: func(f *planFixture) { f.deps.planner = failing }},
-		{name: "planner not wired yet", code: 1, stderr: "not implemented",
-			change: func(f *planFixture) { f.deps.planner = defaultPlanDeps().planner }},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

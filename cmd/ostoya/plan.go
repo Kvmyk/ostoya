@@ -23,9 +23,9 @@ import (
 const planUsage = `Usage:
   ostoya crypto plan [flags]
 
-Compare hosts with a signed crypto profile. Nothing on the hosts is changed.
-This build verifies and records the profile and inspects the hosts, but cannot
-render the changes yet.
+Compare hosts with a signed crypto profile and print the changes as a unified
+diff. Pending actions and problems go to standard error. Nothing on the hosts
+is changed.
 
 Flags:
   --profile file             Signed crypto profile. Required.
@@ -62,9 +62,13 @@ const maxProfileFile = 2 << 20
 type planResult struct {
 	// diff is the unified diff of the planned changes.
 	diff []byte
+	// notes are pending actions and other remarks.
+	notes []string
 	// unreachable names each service that cannot reach the minimum level of
 	// the profile, with the reason.
 	unreachable []string
+	// failures names each service that could not be planned.
+	failures []string
 }
 
 // plannerFunc turns inspected states into planned changes for an accepted
@@ -86,15 +90,8 @@ func defaultPlanDeps() planDeps {
 		verifier:  policy.DefaultVerifier,
 		confirm:   ttyConfirm(os.Stdin, os.Stderr),
 		inspector: defaultDeps().inspector,
-		planner:   pendingPlanner,
+		planner:   planChanges,
 	}
-}
-
-// SEAM (K2, second step): plugin Plan() and unified diff rendering replace
-// pendingPlanner. It fails, so that no run can look like a host that needs no
-// changes.
-func pendingPlanner(context.Context, policy.Verified, []inventory.State) (planResult, error) {
-	return planResult{}, errors.New("planning changes is not implemented yet")
 }
 
 // ttyConfirm prompts on out and reads one line from in. Both must be
@@ -184,12 +181,18 @@ func runPlan(ctx context.Context, deps planDeps, args []string, stdout, stderr i
 	if _, err := stdout.Write(result.diff); err != nil {
 		return failure(stderr, fmt.Errorf("write plan: %w", err))
 	}
-	for _, reason := range result.unreachable {
-		if code == 0 {
-			code = exitUnreachable
+	say := func(prefix string, messages []string, status int) {
+		for _, m := range messages {
+			// A failure (1) wins over an unreachable level (4).
+			if status != 0 && (code == 0 || status == exitFailure) {
+				code = status
+			}
+			code = write(stderr, "ostoya: "+prefix+report.SanitizeMessage(m)+"\n", code)
 		}
-		code = write(stderr, "ostoya: cannot reach the minimum level: "+report.SanitizeMessage(reason)+"\n", code)
 	}
+	say("", result.notes, 0)
+	say("", result.failures, exitFailure)
+	say("cannot reach the minimum level: ", result.unreachable, exitUnreachable)
 	return code
 }
 

@@ -22,8 +22,8 @@ Usage:
                     Classify the cryptography of services and write a report.
                     See "ostoya crypto scan --help".
   ostoya crypto plan [flags]
-                    Verify a signed crypto profile and plan changes (in
-                    development). See "ostoya crypto plan --help".
+                    Print the changes that bring hosts to a signed crypto
+                    profile. See "ostoya crypto plan --help".
 `
 
 func main() {
