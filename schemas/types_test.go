@@ -2,7 +2,6 @@ package schemas_test
 
 import (
 	"encoding/json"
-	"os"
 	"reflect"
 	"testing"
 
@@ -13,7 +12,7 @@ import (
 func TestTypedFixtureRoundTrip(t *testing.T) {
 	for path, model := range map[string]any{"crypto-profile": new(policy.Profile), "event": new(event.Event)} {
 		t.Run(path, func(t *testing.T) {
-			fixture, err := os.ReadFile("testdata/" + path + ".json")
+			fixture, err := fixtures.ReadFile("testdata/" + path + ".json")
 			if err != nil {
 				t.Fatal(err)
 			}
