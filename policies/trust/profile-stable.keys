@@ -1,0 +1,7 @@
+# Maintainer public keys trusted to sign crypto profiles (purpose
+# profile-stable), one "ostoya-hybrid-v1:" key per line. Lines starting with
+# '#' and blank lines are ignored.
+#
+# No maintainer key exists yet, so this file lists none and every profile is
+# rejected with ErrNoTrustedKeys. See "Signing crypto profiles" in README.md
+# and docs/adr/0007-crypto-profiles-signatures-monotonicity.md.
