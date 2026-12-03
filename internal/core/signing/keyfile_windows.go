@@ -5,12 +5,13 @@ package signing
 import (
 	"io/fs"
 	"os"
+	"path/filepath"
 )
 
 // openKeyFile opens the key file. Windows has no O_NOFOLLOW; symlinks to key
 // files are rare there and ostoya does not target Windows hosts.
 func openKeyFile(path string) (*os.File, error) {
-	return os.Open(path)
+	return os.Open(filepath.Clean(path))
 }
 
 // checkKeyFileOwnerAndMode is a no-op on Windows. Unix permission bits do not
