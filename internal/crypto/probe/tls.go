@@ -147,11 +147,7 @@ func (r TLSResult) Algorithms() []string {
 		}
 		result = append(result, "tls-proto:"+strings.Replace(tls.VersionName(t.Version), "TLS ", "TLSv", 1))
 		if t.Group != 0 && t.RequestedGroup == t.Group {
-			group := strings.TrimPrefix(t.Group.String(), "Curve")
-			if group == "P256" || group == "P384" || group == "P521" {
-				group = "P-" + group[1:]
-			}
-			result = append(result, "tls-group:"+group)
+			result = append(result, "tls-group:"+t.Group.String())
 		}
 		if t.Cipher != "" {
 			result = append(result, "tls-cipher:"+t.Cipher)
