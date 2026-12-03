@@ -79,13 +79,17 @@ func (p *Plugin) Inspect(ctx context.Context, h transport.Host) (inventory.State
 	if !ok {
 		return inventory.State{}, fmt.Errorf("nginx: inspect %s: unrecognised nginx -V output", h.ID)
 	}
+	file, err := managedFile.Inspect(ctx, e)
+	if err != nil {
+		return inventory.State{}, fmt.Errorf("nginx: inspect %s: %w", h.ID, err)
+	}
 	res, err = hostcmd.Run(ctx, e, transport.Command{Path: nginx, Args: []string{"-T"}, Sudo: true})
 	if err != nil {
 		return inventory.State{}, fmt.Errorf("nginx: inspect %s: %w", h.ID, err)
 	}
 	cfg := parseConfig(res.Stdout)
 
-	st := inventory.State{HostID: h.ID, Service: Name, Version: version}
+	st := inventory.State{HostID: h.ID, Service: Name, Version: version, ManagedFile: file}
 	st.Algorithms = append(st.Algorithms, hostcmd.Prefixed("tls-proto", cfg.protocols)...)
 	st.Algorithms = append(st.Algorithms, hostcmd.Prefixed("tls-group", cfg.groups)...)
 	st.Algorithms = append(st.Algorithms, hostcmd.Prefixed("tls-cipher", cfg.ciphers)...)
@@ -103,9 +107,15 @@ func (p *Plugin) Inspect(ctx context.Context, h transport.Host) (inventory.State
 	return st, nil
 }
 
-// Plan is implemented in stage K2.
-func (*Plugin) Plan(context.Context, inventory.State, policy.Profile) ([]plan.Change, error) {
-	return nil, hostcmd.NotImplemented(Name, "plan")
+// Plan writes the profile's TLS protocols and groups that nginx and its
+// running OpenSSL support to ManagedPath. Certificates stay a pending action.
+// It does not contact the host and never proposes a weaker configuration:
+// if the profile cannot be met it returns a *plugins.LevelError.
+func (*Plugin) Plan(ctx context.Context, s inventory.State, p policy.Profile) ([]plan.Change, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	return planNginx(s, p)
 }
 
 // Apply is implemented in stage K3.
