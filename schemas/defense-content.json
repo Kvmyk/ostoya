@@ -1,0 +1,330 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "apiVersion": {
+      "const": "ostoya.dev/v1"
+    },
+    "kind": {
+      "const": "DefenseContent"
+    },
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "issued": {
+          "type": "string",
+          "minLength": 1,
+          "format": "date"
+        },
+        "channel": {
+          "enum": [
+            "stable",
+            "fast"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "issued"
+      ],
+      "additionalProperties": false
+    },
+    "spec": {
+      "type": "object",
+      "properties": {
+        "sigma": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^rules/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+\\.ya?ml$"
+              },
+              "source": {
+                "type": "string",
+                "minLength": 1,
+                "format": "uri"
+              },
+              "license": {
+                "type": "string",
+                "minLength": 1
+              },
+              "attack": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "atlas": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "confidence": {
+                "enum": [
+                  "experimental",
+                  "stable"
+                ]
+              }
+            },
+            "required": [
+              "path",
+              "source",
+              "license"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "mappings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^rules/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+\\.ya?ml$"
+              },
+              "attack": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "atlas": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "path"
+            ],
+            "additionalProperties": false,
+            "anyOf": [
+              {
+                "required": [
+                  "attack"
+                ]
+              },
+              {
+                "required": [
+                  "atlas"
+                ]
+              }
+            ]
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "agentHeuristics": {
+          "type": "object",
+          "properties": {
+            "interCommandSeconds": {
+              "type": "object",
+              "properties": {
+                "min": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "max": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
+              },
+              "required": [
+                "min",
+                "max"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "interCommandSeconds"
+          ],
+          "additionalProperties": false
+        },
+        "responses": {
+          "type": "object",
+          "properties": {
+            "tempBlockTTL": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*(s|m|h)$"
+            },
+            "maxAutoBlocksPerMinute": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "tempBlockTTL",
+            "maxAutoBlocksPerMinute"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "minProperties": 1
+    }
+  },
+  "required": [
+    "apiVersion",
+    "kind",
+    "metadata",
+    "spec"
+  ],
+  "additionalProperties": false,
+  "if": {
+    "properties": {
+      "metadata": {
+        "required": [
+          "channel"
+        ],
+        "properties": {
+          "channel": {
+            "const": "fast"
+          }
+        }
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "spec": {
+        "type": "object",
+        "properties": {
+          "sigma": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^rules/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+\\.ya?ml$"
+                },
+                "source": {
+                  "type": "string",
+                  "minLength": 1,
+                  "format": "uri"
+                },
+                "license": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "attack": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "minItems": 1,
+                  "uniqueItems": true
+                },
+                "atlas": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "minItems": 1,
+                  "uniqueItems": true
+                },
+                "confidence": {
+                  "const": "experimental"
+                }
+              },
+              "required": [
+                "path",
+                "source",
+                "license",
+                "confidence"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "mappings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^rules/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+\\.ya?ml$"
+                },
+                "attack": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "minItems": 1,
+                  "uniqueItems": true
+                },
+                "atlas": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "minItems": 1,
+                  "uniqueItems": true
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false,
+              "anyOf": [
+                {
+                  "required": [
+                    "attack"
+                  ]
+                },
+                {
+                  "required": [
+                    "atlas"
+                  ]
+                }
+              ]
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          }
+        },
+        "additionalProperties": false,
+        "minProperties": 1
+      }
+    }
+  }
+}

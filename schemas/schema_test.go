@@ -2,10 +2,11 @@ package schemas_test
 
 import (
 	"encoding/json"
-	js "github.com/santhosh-tekuri/jsonschema/v6"
 	"os"
 	"strings"
 	"testing"
+
+	js "github.com/santhosh-tekuri/jsonschema/v6"
 )
 
 func TestContracts(t *testing.T) {
@@ -61,6 +62,13 @@ func TestContracts(t *testing.T) {
 				bad("http.extra", true)
 				bad("timestamp", nil)
 			case "crypto-profile":
+				for level := 0; level <= 3; level++ {
+					profile := fresh()
+					profile["spec"].(map[string]any)["minimumLevel"] = level
+					if err := s.Validate(profile); err != nil {
+						t.Errorf("level %d: %v", level, err)
+					}
+				}
 				bad("spec.minimumLevel", 4)
 				bad("metadata.signers", []any{})
 				bad("spec.threshold", 1)
@@ -68,6 +76,8 @@ func TestContracts(t *testing.T) {
 				bad("metadata.threshold", 1)
 				bad("spec.signers", []any{})
 			case "fast":
+				bad("spec.responses", map[string]any{"tempBlockTTL": "4h", "maxAutoBlocksPerMinute": 20})
+				bad("spec.agentHeuristics", map[string]any{"interCommandSeconds": map[string]any{"min": 1.5, "max": 20}})
 				for _, field := range []string{"responses", "agentHeuristics", "remove", "replace", "disable", "virtualPatches", "traps", "threshold", "signers"} {
 					bad("spec."+field, map[string]any{})
 				}
