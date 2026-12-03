@@ -1,0 +1,31 @@
+{
+  "apiVersion": "ostoya.dev/v1",
+  "kind": "DefenseContent",
+  "metadata": {
+    "name": "experimental",
+    "version": 1,
+    "issued": "2026-12-10",
+    "channel": "fast"
+  },
+  "spec": {
+    "sigma": [
+      {
+        "path": "rules/ssh_bruteforce.yml",
+        "source": "https://github.com/SigmaHQ/sigma",
+        "license": "DRL-1.1",
+        "attack": [
+          "T1110"
+        ],
+        "confidence": "experimental"
+      }
+    ],
+    "mappings": [
+      {
+        "path": "rules/ssh_bruteforce.yml",
+        "attack": [
+          "T1110"
+        ]
+      }
+    ]
+  }
+}

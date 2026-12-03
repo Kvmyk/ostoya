@@ -1,0 +1,42 @@
+{
+  "apiVersion": "ostoya.dev/v1",
+  "kind": "CryptoProfile",
+  "metadata": {
+    "name": "baseline-2026",
+    "version": 3,
+    "issued": "2026-12-10",
+    "sources": [
+      "https://www.openssh.org/pq.html"
+    ]
+  },
+  "spec": {
+    "minimumLevel": 2,
+    "tls": {
+      "protocols": [
+        "TLSv1.3"
+      ],
+      "groups": [
+        "X25519MLKEM768",
+        "X25519"
+      ]
+    },
+    "ssh": {
+      "kex": [
+        "mlkem768x25519-sha256",
+        "sntrup761x25519-sha512@openssh.com",
+        "curve25519-sha256"
+      ],
+      "hostKeys": [
+        "ed25519"
+      ]
+    },
+    "wireguard": {
+      "requirePSK": true,
+      "pskRotationDays": 30
+    },
+    "certificates": {
+      "keyType": "ecdsa-p384",
+      "maxLifetimeDays": 90
+    }
+  }
+}
