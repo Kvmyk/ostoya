@@ -193,11 +193,12 @@ func TestScanTimeout(t *testing.T) {
 	}
 }
 
-// Until the probe and the inspection are wired in, nothing may look scanned.
-func TestScanDefaultsReportNothingScanned(t *testing.T) {
-	code, stdout, stderr := scan(defaultDeps(), "--target", "ssh=a.invalid")
+// The real dependencies never make a target that cannot be reached look
+// scanned.
+func TestScanDefaultsUnreachable(t *testing.T) {
+	code, stdout, stderr := scan(defaultDeps(), "--target", "ssh=127.0.0.1:1", "--target", "tls=127.0.0.1:1", "--timeout", "5s")
 	doc := decode(t, stdout)
-	if code != 1 || len(doc.Assets) != 0 || len(doc.Errors) != 1 || !strings.Contains(stderr, "not available") {
+	if code != 1 || len(doc.Assets) != 0 || len(doc.Errors) != 2 || stderr == "" {
 		t.Errorf("code = %d, report = %+v, stderr = %q", code, doc, stderr)
 	}
 }
