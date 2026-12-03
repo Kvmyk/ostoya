@@ -84,8 +84,45 @@ checksums. They are test data and are not part of the binaries.
 No new Go module is added. `santhosh-tekuri/jsonschema` stays test-only
 (ADR 0001).
 
-## Open
+## Wiring the scan command
 
-Connecting the command to the probe and the SSH inspection, and the lab
-integration test with the K1 acceptance check, follow after those parts are
-merged.
+- The TLS probe offers TLS 1.0 to 1.3 and, one at a time, `X25519`, `CurveP256`,
+  `CurveP384`, `CurveP521`, `X25519MLKEM768`, `SecP256r1MLKEM768` and
+  `SecP384r1MLKEM1024`. It now reports the Go CurveID names, like the plugins.
+- The probe verifies certificates against the system roots; `SSL_CERT_FILE` adds
+  private roots. A server with no successful handshake is a scan error. A trial
+  that fails for a transient reason cannot be told apart from a rejection, so
+  an offer can be missed. Groups Go cannot negotiate, such as `ffdhe2048`, are
+  seen only by inspection when configured explicitly.
+- `--inspect` runs every plugin that detects its service. One failing plugin
+  does not hide the results of the others.
+- The WireGuard plugin reports `<interface>:<public key>`. The command replaces
+  this with the `SHA256:` hash of the raw public key, because reports refuse
+  anything shaped like a WireGuard key. The interface name is not reported.
+- The table lists the cipher suite names of Go and the common OpenSSL names used
+  in nginx. Suites with SHA-1 MACs, RC4, 3DES or static RSA key exchange are
+  level 0 (findings only).
+- Pure ML-KEM and `ffdhe*` groups are deliberately unlisted: SPEC section 7
+  gives them no level, so enabling one gives level 0 until a human decides.
+
+## Expected levels in the lab
+
+`cmd/ostoya/scan_integration_test.go` asserts these (K1 acceptance criterion).
+"Weakest" is the weakest accepted key exchange.
+
+| Container | Observed by | Level | Weakest | Why |
+| --- | --- | --- | --- | --- |
+| ssh-old (OpenSSH 9.2) | probe, inspection | 0 | 0 | The defaults include finite field `diffie-hellman-group*`, forbidden by SPEC section 7, although sntrup761 is offered too. |
+| ssh-new (OpenSSH 10) | probe, inspection | 2 | 1 | ML-KEM and sntrup761 hybrids, with curve25519 and NIST curves still accepted; no finite field groups by default. SHA-1 MACs are findings only. |
+| nginx-old (OpenSSL 3.0) | probe | 1 | 1 | No hybrid groups; only TLS 1.2 and 1.3, P-256 certificate. |
+| nginx-new (OpenSSL 3.5) | probe | 2 | 1 | `X25519MLKEM768` by default, classical groups still accepted. |
+| caddy (2.10) | probe | 2 | 1 | `X25519MLKEM768` by default, classical groups still accepted. |
+| wg-a, wg-b | inspection | 1 | 1 | The tunnel has no preshared key. |
+
+Inspecting the three TLS containers gives "not assessed", because no groups are
+configured explicitly (ADR 0005), so a scan that includes it exits with status 1.
+The Caddy container has no sudo, so inspecting its own SSH server fails as well.
+
+The integration test needs the lab TLS certificates to carry their service names
+as DNS SANs and to be trusted by the test runner (`SSL_CERT_FILE`), like the
+probe's lab test.

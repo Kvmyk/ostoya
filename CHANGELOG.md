@@ -15,6 +15,6 @@ The project has no release yet.
   (schema in `schemas/crypto-levels.json`). Unknown algorithms give level 0.
 - Crypto scan reports as JSON, CycloneDX 1.6 CBOM and SARIF 2.1.0, which refuse
   input that looks like private key material.
-- `ostoya crypto scan` command. The network probe and the SSH inspection are
-  not connected to it yet, so every target is reported as not scanned.
+- `ostoya crypto scan` command, which probes SSH and TLS services and inspects
+  sshd, nginx, Caddy and WireGuard over SSH.
 - MIT license, README, security policy and contributing guide.

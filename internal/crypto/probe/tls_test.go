@@ -52,7 +52,7 @@ func TestTLSTrials(t *testing.T) {
 				t.Fatalf("%v missing %s", alg, want)
 			}
 		}
-		if slices.Contains(alg, "tls-group:P-384") || slices.Contains(alg, "tls-proto:TLSv1.2") {
+		if slices.Contains(alg, "tls-group:CurveP384") || slices.Contains(alg, "tls-proto:TLSv1.2") {
 			t.Fatal(alg)
 		}
 		private, err := x509.MarshalPKCS8PrivateKey(key)
