@@ -13,7 +13,7 @@
       "properties": {
         "name": {
           "type": "string",
-          "minLength": 1
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
         },
         "version": {
           "type": "integer",
@@ -28,8 +28,9 @@
           "type": "array",
           "items": {
             "type": "string",
-            "minLength": 1,
-            "format": "uri"
+            "format": "uri",
+            "pattern": "^https://",
+            "maxLength": 512
           },
           "minItems": 1,
           "uniqueItems": true
@@ -48,7 +49,7 @@
       "properties": {
         "minimumLevel": {
           "type": "integer",
-          "minimum": 0,
+          "minimum": 1,
           "maximum": 3
         },
         "tls": {
@@ -58,7 +59,7 @@
               "type": "array",
               "items": {
                 "type": "string",
-                "minLength": 1
+                "pattern": "^[A-Za-z0-9._@+-]{1,128}$"
               },
               "minItems": 1,
               "uniqueItems": true
@@ -67,7 +68,7 @@
               "type": "array",
               "items": {
                 "type": "string",
-                "minLength": 1
+                "pattern": "^[A-Za-z0-9._@+-]{1,128}$"
               },
               "minItems": 1,
               "uniqueItems": true
@@ -86,7 +87,7 @@
               "type": "array",
               "items": {
                 "type": "string",
-                "minLength": 1
+                "pattern": "^[A-Za-z0-9._@+-]{1,128}$"
               },
               "minItems": 1,
               "uniqueItems": true
@@ -95,7 +96,7 @@
               "type": "array",
               "items": {
                 "type": "string",
-                "minLength": 1
+                "pattern": "^[A-Za-z0-9._@+-]{1,128}$"
               },
               "minItems": 1,
               "uniqueItems": true
@@ -129,7 +130,11 @@
           "properties": {
             "keyType": {
               "type": "string",
-              "minLength": 1
+              "pattern": "^[A-Za-z0-9._@+-]{1,128}$"
+            },
+            "keyBits": {
+              "type": "integer",
+              "minimum": 1
             },
             "maxLifetimeDays": {
               "type": "integer",
@@ -150,7 +155,8 @@
         "wireguard",
         "certificates"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "description": "Algorithm names are those of policies/crypto-levels.json. Checks that need the level table (known names, no level 0, minimumLevel reachable, keyBits exactly for sized key types) are done in code: internal/core/policy, docs/adr/0007."
     }
   },
   "required": [

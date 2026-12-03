@@ -1,0 +1,36 @@
+{
+  "apiVersion": "ostoya.dev/v1",
+  "kind": "CryptoProfile",
+  "metadata": {
+    "name": "baseline-2026",
+    "version": 1,
+    "issued": "2026-12-03",
+    "sources": [
+      "https://www.openssh.org/pq.html",
+      "https://www.openssh.org/legacy.html",
+      "https://www.rfc-editor.org/rfc/rfc8996",
+      "https://www.iana.org/assignments/tls-parameters/tls-parameters.xhtml",
+      "https://www.wireguard.com/protocol/"
+    ]
+  },
+  "spec": {
+    "minimumLevel": 2,
+    "tls": {
+      "protocols": ["TLSv1.3", "TLSv1.2"],
+      "groups": ["X25519MLKEM768", "X25519", "CurveP256", "CurveP384"]
+    },
+    "ssh": {
+      "kex": ["mlkem768x25519-sha256", "sntrup761x25519-sha512", "sntrup761x25519-sha512@openssh.com", "curve25519-sha256", "curve25519-sha256@libssh.org"],
+      "hostKeys": ["ssh-ed25519", "ecdsa-sha2-nistp256", "rsa-sha2-512", "rsa-sha2-256"]
+    },
+    "wireguard": {
+      "requirePSK": true,
+      "pskRotationDays": 30
+    },
+    "certificates": {
+      "keyType": "ecdsa",
+      "keyBits": 256,
+      "maxLifetimeDays": 90
+    }
+  }
+}
