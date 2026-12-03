@@ -1,0 +1,223 @@
+{
+  "$schema": "https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/sarif-schema-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "ostoya",
+          "version": "test",
+          "rules": [
+            {
+              "id": "ostoya/forbidden-algorithm",
+              "shortDescription": {
+                "text": "An enabled algorithm is forbidden (level 0)."
+              }
+            },
+            {
+              "id": "ostoya/unknown-algorithm",
+              "shortDescription": {
+                "text": "An enabled algorithm is not in the level table."
+              }
+            },
+            {
+              "id": "ostoya/below-target",
+              "shortDescription": {
+                "text": "A service is below the target level."
+              }
+            },
+            {
+              "id": "ostoya/scan-error",
+              "shortDescription": {
+                "text": "A target or service could not be assessed."
+              }
+            }
+          ]
+        }
+      },
+      "invocations": [
+        {
+          "executionSuccessful": false
+        }
+      ],
+      "results": [
+        {
+          "ruleId": "ostoya/forbidden-algorithm",
+          "level": "warning",
+          "message": {
+            "text": "db/sshd enables the forbidden algorithm ssh-mac:hmac-sha1"
+          },
+          "locations": [
+            {
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "db/sshd"
+                }
+              ]
+            }
+          ],
+          "properties": {
+            "algorithm": "ssh-mac:hmac-sha1",
+            "host": "db"
+          }
+        },
+        {
+          "ruleId": "ostoya/unknown-algorithm",
+          "level": "warning",
+          "message": {
+            "text": "db/sshd enables the unknown algorithm ssh-cipher:future@example.com"
+          },
+          "locations": [
+            {
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "db/sshd"
+                }
+              ]
+            }
+          ],
+          "properties": {
+            "algorithm": "ssh-cipher:future@example.com",
+            "host": "db"
+          }
+        },
+        {
+          "ruleId": "ostoya/forbidden-algorithm",
+          "level": "error",
+          "message": {
+            "text": "old/sshd enables the forbidden algorithm ssh-kex:diffie-hellman-group14-sha256"
+          },
+          "locations": [
+            {
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "old/sshd"
+                }
+              ]
+            }
+          ],
+          "properties": {
+            "algorithm": "ssh-kex:diffie-hellman-group14-sha256",
+            "host": "old"
+          }
+        },
+        {
+          "ruleId": "ostoya/unknown-algorithm",
+          "level": "error",
+          "message": {
+            "text": "old/sshd enables the unknown algorithm ssh-kex:mystery"
+          },
+          "locations": [
+            {
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "old/sshd"
+                }
+              ]
+            }
+          ],
+          "properties": {
+            "algorithm": "ssh-kex:mystery",
+            "host": "old"
+          }
+        },
+        {
+          "ruleId": "ostoya/below-target",
+          "level": "warning",
+          "message": {
+            "text": "old/sshd is at level 0, below the target level 2"
+          },
+          "locations": [
+            {
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "old/sshd"
+                }
+              ]
+            }
+          ],
+          "properties": {
+            "host": "old"
+          }
+        },
+        {
+          "ruleId": "ostoya/forbidden-algorithm",
+          "level": "warning",
+          "message": {
+            "text": "web:443/tls enables the forbidden algorithm tls-cipher:TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA"
+          },
+          "locations": [
+            {
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "web:443/tls"
+                }
+              ]
+            }
+          ],
+          "properties": {
+            "algorithm": "tls-cipher:TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA",
+            "host": "web:443"
+          }
+        },
+        {
+          "ruleId": "ostoya/below-target",
+          "level": "warning",
+          "message": {
+            "text": "web:443/tls is at level 1, below the target level 2"
+          },
+          "locations": [
+            {
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "web:443/tls"
+                }
+              ]
+            }
+          ],
+          "properties": {
+            "host": "web:443"
+          }
+        },
+        {
+          "ruleId": "ostoya/scan-error",
+          "level": "error",
+          "message": {
+            "text": "empty/nginx: not assessed: no key exchange was inspected"
+          },
+          "locations": [
+            {
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "empty/nginx"
+                }
+              ]
+            }
+          ],
+          "properties": {
+            "host": "empty/nginx"
+          }
+        },
+        {
+          "ruleId": "ostoya/scan-error",
+          "level": "error",
+          "message": {
+            "text": "gone:22: dial tcp: connection refused"
+          },
+          "locations": [
+            {
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "gone:22"
+                }
+              ]
+            }
+          ],
+          "properties": {
+            "host": "gone:22"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,547 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:SERIAL",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-03T12:00:00Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "ostoya",
+          "version": "test"
+        }
+      ]
+    },
+    "properties": [
+      {
+        "name": "ostoya:levelsTable",
+        "value": "levels-2026@1"
+      },
+      {
+        "name": "ostoya:scanErrors",
+        "value": "2"
+      }
+    ]
+  },
+  "components": [
+    {
+      "type": "application",
+      "bom-ref": "service:db/sshd/inspect",
+      "name": "sshd",
+      "version": "OpenSSH_10.0p1 Debian-7, OpenSSL 3.5.1",
+      "properties": [
+        {
+          "name": "ostoya:host",
+          "value": "db"
+        },
+        {
+          "name": "ostoya:source",
+          "value": "inspect"
+        },
+        {
+          "name": "ostoya:assessed",
+          "value": "true"
+        },
+        {
+          "name": "ostoya:level",
+          "value": "2"
+        },
+        {
+          "name": "ostoya:weakestAccepted",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "service:empty/nginx/inspect",
+      "name": "nginx",
+      "properties": [
+        {
+          "name": "ostoya:host",
+          "value": "empty"
+        },
+        {
+          "name": "ostoya:source",
+          "value": "inspect"
+        },
+        {
+          "name": "ostoya:assessed",
+          "value": "false"
+        },
+        {
+          "name": "ostoya:level",
+          "value": "0"
+        },
+        {
+          "name": "ostoya:weakestAccepted",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "service:old/sshd/inspect",
+      "name": "sshd",
+      "properties": [
+        {
+          "name": "ostoya:host",
+          "value": "old"
+        },
+        {
+          "name": "ostoya:source",
+          "value": "inspect"
+        },
+        {
+          "name": "ostoya:assessed",
+          "value": "true"
+        },
+        {
+          "name": "ostoya:level",
+          "value": "0"
+        },
+        {
+          "name": "ostoya:weakestAccepted",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "service:web:443/tls/probe",
+      "name": "tls",
+      "properties": [
+        {
+          "name": "ostoya:host",
+          "value": "web:443"
+        },
+        {
+          "name": "ostoya:source",
+          "value": "probe"
+        },
+        {
+          "name": "ostoya:assessed",
+          "value": "true"
+        },
+        {
+          "name": "ostoya:level",
+          "value": "1"
+        },
+        {
+          "name": "ostoya:weakestAccepted",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "service:wg/wireguard/inspect",
+      "name": "wireguard",
+      "properties": [
+        {
+          "name": "ostoya:host",
+          "value": "wg"
+        },
+        {
+          "name": "ostoya:source",
+          "value": "inspect"
+        },
+        {
+          "name": "ostoya:assessed",
+          "value": "true"
+        },
+        {
+          "name": "ostoya:level",
+          "value": "2"
+        },
+        {
+          "name": "ostoya:weakestAccepted",
+          "value": "2"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:cert-key:ecdsa:256",
+      "name": "ecdsa",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "parameterSetIdentifier": "256"
+        }
+      },
+      "properties": [
+        {
+          "name": "ostoya:category",
+          "value": "cert-key"
+        },
+        {
+          "name": "ostoya:level",
+          "value": "1"
+        },
+        {
+          "name": "ostoya:status",
+          "value": "allowed"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:ssh-cipher:future@example.com",
+      "name": "future@example.com",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown"
+        }
+      },
+      "properties": [
+        {
+          "name": "ostoya:category",
+          "value": "ssh-cipher"
+        },
+        {
+          "name": "ostoya:level",
+          "value": "unknown"
+        },
+        {
+          "name": "ostoya:status",
+          "value": "unknown"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:ssh-hostkey:ssh-ed25519",
+      "name": "ssh-ed25519",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature"
+        }
+      },
+      "properties": [
+        {
+          "name": "ostoya:category",
+          "value": "ssh-hostkey"
+        },
+        {
+          "name": "ostoya:level",
+          "value": "1"
+        },
+        {
+          "name": "ostoya:status",
+          "value": "allowed"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:ssh-kex:curve25519-sha256",
+      "name": "curve25519-sha256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree"
+        }
+      },
+      "properties": [
+        {
+          "name": "ostoya:category",
+          "value": "ssh-kex"
+        },
+        {
+          "name": "ostoya:level",
+          "value": "1"
+        },
+        {
+          "name": "ostoya:status",
+          "value": "allowed"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:ssh-kex:diffie-hellman-group14-sha256",
+      "name": "diffie-hellman-group14-sha256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree"
+        }
+      },
+      "properties": [
+        {
+          "name": "ostoya:category",
+          "value": "ssh-kex"
+        },
+        {
+          "name": "ostoya:level",
+          "value": "0"
+        },
+        {
+          "name": "ostoya:status",
+          "value": "forbidden"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:ssh-kex:mlkem768x25519-sha256",
+      "name": "mlkem768x25519-sha256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "kem"
+        }
+      },
+      "properties": [
+        {
+          "name": "ostoya:category",
+          "value": "ssh-kex"
+        },
+        {
+          "name": "ostoya:level",
+          "value": "2"
+        },
+        {
+          "name": "ostoya:status",
+          "value": "allowed"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:ssh-kex:mystery",
+      "name": "mystery",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown"
+        }
+      },
+      "properties": [
+        {
+          "name": "ostoya:category",
+          "value": "ssh-kex"
+        },
+        {
+          "name": "ostoya:level",
+          "value": "unknown"
+        },
+        {
+          "name": "ostoya:status",
+          "value": "unknown"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:ssh-mac:hmac-sha1",
+      "name": "hmac-sha1",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "mac"
+        }
+      },
+      "properties": [
+        {
+          "name": "ostoya:category",
+          "value": "ssh-mac"
+        },
+        {
+          "name": "ostoya:level",
+          "value": "0"
+        },
+        {
+          "name": "ostoya:status",
+          "value": "forbidden"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:tls-cipher:TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA",
+      "name": "TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "other"
+        }
+      },
+      "properties": [
+        {
+          "name": "ostoya:category",
+          "value": "tls-cipher"
+        },
+        {
+          "name": "ostoya:level",
+          "value": "0"
+        },
+        {
+          "name": "ostoya:status",
+          "value": "forbidden"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:tls-group:X25519",
+      "name": "X25519",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree"
+        }
+      },
+      "properties": [
+        {
+          "name": "ostoya:category",
+          "value": "tls-group"
+        },
+        {
+          "name": "ostoya:level",
+          "value": "1"
+        },
+        {
+          "name": "ostoya:status",
+          "value": "allowed"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:tls-proto:TLSv1.2",
+      "name": "TLSv1.2",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.2"
+        }
+      },
+      "properties": [
+        {
+          "name": "ostoya:category",
+          "value": "tls-proto"
+        },
+        {
+          "name": "ostoya:level",
+          "value": "1"
+        },
+        {
+          "name": "ostoya:status",
+          "value": "allowed"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:tls-proto:TLSv1.3",
+      "name": "TLSv1.3",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3"
+        }
+      },
+      "properties": [
+        {
+          "name": "ostoya:category",
+          "value": "tls-proto"
+        },
+        {
+          "name": "ostoya:level",
+          "value": "1"
+        },
+        {
+          "name": "ostoya:status",
+          "value": "allowed"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:wg-psk:present",
+      "name": "WireGuard preshared key present",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "other"
+        }
+      },
+      "properties": [
+        {
+          "name": "ostoya:category",
+          "value": "wg-psk"
+        },
+        {
+          "name": "ostoya:level",
+          "value": "2"
+        },
+        {
+          "name": "ostoya:status",
+          "value": "allowed"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "key:SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU",
+      "name": "SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "public-key",
+          "id": "SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU"
+        }
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "service:db/sshd/inspect",
+      "dependsOn": [
+        "crypto:ssh-cipher:future@example.com",
+        "crypto:ssh-hostkey:ssh-ed25519",
+        "crypto:ssh-kex:curve25519-sha256",
+        "crypto:ssh-kex:mlkem768x25519-sha256",
+        "crypto:ssh-mac:hmac-sha1",
+        "key:SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU"
+      ]
+    },
+    {
+      "ref": "service:empty/nginx/inspect",
+      "dependsOn": []
+    },
+    {
+      "ref": "service:old/sshd/inspect",
+      "dependsOn": [
+        "crypto:ssh-kex:diffie-hellman-group14-sha256",
+        "crypto:ssh-kex:mystery"
+      ]
+    },
+    {
+      "ref": "service:web:443/tls/probe",
+      "dependsOn": [
+        "crypto:cert-key:ecdsa:256",
+        "crypto:tls-cipher:TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA",
+        "crypto:tls-group:X25519",
+        "crypto:tls-proto:TLSv1.2",
+        "crypto:tls-proto:TLSv1.3",
+        "key:SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU"
+      ]
+    },
+    {
+      "ref": "service:wg/wireguard/inspect",
+      "dependsOn": [
+        "crypto:wg-psk:present"
+      ]
+    }
+  ]
+}

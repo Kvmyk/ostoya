@@ -1,9 +1,10 @@
 // Command ostoya is the command line interface of ostoya.
 //
-// At the current stage only the help and version commands exist.
+// At the current stage the help, version and crypto scan commands exist.
 package main
 
 import (
+	"context"
 	"io"
 	"os"
 )
@@ -11,11 +12,14 @@ import (
 // version is set at build time with -ldflags "-X main.version=...".
 var version = "dev"
 
-const usage = `ostoya: adaptive cryptographic and attack defense (C0 skeleton, not usable yet).
+const usage = `ostoya: adaptive cryptographic and attack defense (in development, not usable yet).
 
 Usage:
   ostoya help       Show this help.
   ostoya version    Print the version.
+  ostoya crypto scan [flags]
+                    Classify the cryptography of services and write a report.
+                    See "ostoya crypto scan --help".
 `
 
 func main() {
@@ -25,6 +29,14 @@ func main() {
 // run executes the command line and returns the process exit code:
 // 0 on success, 1 if output cannot be written, 2 on a usage error.
 func run(args []string, stdout, stderr io.Writer) int {
+	return runWith(context.Background(), defaultDeps(), args, stdout, stderr)
+}
+
+// runWith is run with replaceable dependencies of the scan command.
+func runWith(ctx context.Context, deps scanDeps, args []string, stdout, stderr io.Writer) int {
+	if len(args) >= 2 && args[0] == "crypto" && args[1] == "scan" {
+		return runScan(ctx, deps, args[2:], stdout, stderr)
+	}
 	if len(args) == 1 {
 		switch args[0] {
 		case "help", "-h", "--help":
