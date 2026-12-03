@@ -1,0 +1,4 @@
+https://caddy {
+    tls internal
+    respond /health "ok" 200
+}

@@ -1,0 +1,194 @@
+x-lab: &lab
+  networks: [lab]
+  security_opt: [no-new-privileges:true]
+
+x-health: &health
+  interval: 3s
+  timeout: 3s
+  retries: 20
+  start_period: 5s
+
+x-ssh-health: &ssh-health
+  <<: *health
+  test: [CMD, ssh-keyscan, -T, "2", 127.0.0.1]
+
+x-nginx-health: &nginx-health
+  <<: *health
+  test: [CMD, curl, -kfsS, https://localhost/health]
+
+x-wireguard: &wireguard
+  <<: *lab
+  build:
+    context: .
+    target: wireguard
+  cap_drop: [ALL]
+  cap_add: [NET_ADMIN]
+  devices: [/dev/net/tun]
+  volumes: [wg-public:/exchange]
+  healthcheck:
+    <<: *health
+    test: [CMD-SHELL, 'ping -I wg0 -c 1 -W 2 "$$OTHER_IP"']
+
+x-idle: &idle
+  <<: *lab
+  image: busybox:1.37.0
+  user: "65534:65534"
+  read_only: true
+  cap_drop: [ALL]
+  command: [sleep, infinity]
+  healthcheck:
+    <<: *health
+    test: [CMD, pidof, sleep]
+
+services:
+  ssh-old:
+    <<: *lab
+    build:
+      context: .
+      target: ssh
+      args:
+        DEBIAN_RELEASE: "12"
+    healthcheck: *ssh-health
+
+  ssh-new:
+    <<: *lab
+    build:
+      context: .
+      target: ssh
+      args:
+        DEBIAN_RELEASE: "13"
+    healthcheck: *ssh-health
+
+  nginx-old:
+    <<: *lab
+    build:
+      context: .
+      target: nginx
+      args:
+        DEBIAN_RELEASE: "12"
+    healthcheck: *nginx-health
+
+  nginx-new:
+    <<: *lab
+    build:
+      context: .
+      target: nginx
+      args:
+        DEBIAN_RELEASE: "13"
+    healthcheck: *nginx-health
+
+  caddy:
+    <<: *lab
+    image: caddy:2.10.2-alpine
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    healthcheck:
+      <<: *health
+      test: [CMD, wget, -q, -O, /dev/null, https://caddy/health]
+
+  wg-a:
+    <<: *wireguard
+    environment:
+      PEER_NAME: wg-a
+      TUNNEL_IP: 10.77.0.1
+      OTHER_NAME: wg-b
+      OTHER_IP: 10.77.0.2
+
+  wg-b:
+    <<: *wireguard
+    environment:
+      PEER_NAME: wg-b
+      TUNNEL_IP: 10.77.0.2
+      OTHER_NAME: wg-a
+      OTHER_IP: 10.77.0.1
+
+  acme:
+    <<: *lab
+    build:
+      context: .
+      target: pebble
+    healthcheck:
+      <<: *health
+      test: [CMD, curl, -fsS, --cacert, /run/pebble.crt, https://localhost:14000/dir]
+
+  crowdsec:
+    <<: *lab
+    image: crowdsecurity/crowdsec:v1.7.4
+    entrypoint: [sh, /usr/local/bin/crowdsec-fixture]
+    volumes:
+      - ./crowdsec.sh:/usr/local/bin/crowdsec-fixture:ro
+      - crowdsec-data:/var/lib/crowdsec/data
+    healthcheck:
+      <<: *health
+      test: [CMD, cscli, lapi, status]
+
+  attacker-scripted: *idle
+  attacker-agent-sim: *idle
+  attacker-injector: *idle
+
+  apt-repo:
+    <<: *lab
+    build:
+      context: .
+      target: aptly
+    healthcheck:
+      <<: *health
+      test: [CMD, curl, -fsS, http://localhost:8080/dists/lab/InRelease]
+
+  vuln-app:
+    <<: *lab
+    image: busybox:1.37.0
+    user: "65534:65534"
+    read_only: true
+    cap_drop: [ALL]
+    command: [httpd, -f, -p, "8080", -h, /www]
+    volumes:
+      - ./vuln-app:/www:ro
+    healthcheck:
+      <<: *health
+      test: [CMD, wget, -qO, /dev/null, http://127.0.0.1:8080/]
+
+  git-forge:
+    <<: *lab
+    image: gitea/gitea:1.24.7-rootless
+    environment:
+      GITEA__database__DB_TYPE: sqlite3
+      GITEA__security__INSTALL_LOCK: "true"
+      GITEA__server__ROOT_URL: http://git-forge:3000/
+      GITEA__server__DISABLE_SSH: "true"
+      GITEA__server__OFFLINE_MODE: "true"
+      GITEA__service__DISABLE_REGISTRATION: "true"
+      GITEA__actions__ENABLED: "false"
+      GITEA__service__ENABLE_NOTIFY_MAIL: "false"
+    volumes:
+      - gitea-data:/var/lib/gitea
+      - gitea-config:/etc/gitea
+    healthcheck:
+      <<: *health
+      test: [CMD, wget, -qO, /dev/null, http://127.0.0.1:3000/api/healthz]
+
+  llm-local:
+    <<: *lab
+    image: ollama/ollama:0.11.11
+    profiles: [ollama]
+    environment:
+      OLLAMA_NO_CLOUD: "true"
+    volumes: [ollama-data:/root/.ollama]
+    healthcheck:
+      <<: *health
+      test: [CMD, ollama, list]
+
+networks:
+  lab:
+    internal: true
+
+volumes:
+  wg-public:
+  caddy-data:
+  caddy-config:
+  crowdsec-data:
+  gitea-data:
+  gitea-config:
+  ollama-data:
