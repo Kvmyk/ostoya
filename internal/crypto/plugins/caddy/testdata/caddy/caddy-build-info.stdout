@@ -1,0 +1,3 @@
+go	go1.25.0
+path	caddy
+mod	caddy	(devel)	

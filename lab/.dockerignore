@@ -3,4 +3,6 @@
 !nginx.conf
 !pebble.json
 !sshd_config
+!sudoers
+!target-sshd.sh
 !wireguard.sh
