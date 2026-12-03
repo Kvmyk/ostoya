@@ -1,0 +1,23 @@
+{
+  "timestamp": "2026-12-10T00:00:00.123456789Z",
+  "host": "ssh-new",
+  "service": "sshd",
+  "source": {
+    "ip": "192.0.2.1",
+    "port": 22
+  },
+  "action": "login",
+  "outcome": "failure",
+  "user": "test",
+  "http": {
+    "method": "GET",
+    "path": "/",
+    "status": 200
+  },
+  "user_agent": "fixture",
+  "process": "sshd",
+  "labels": {
+    "unit": "test"
+  },
+  "raw": "fixture"
+}

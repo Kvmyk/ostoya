@@ -1,0 +1,11 @@
+{
+  "v": 1,
+  "seq": 0,
+  "hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "time": "2026-12-10T00:00:00.123456789Z",
+  "key_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "sig": {
+    "ed25519": "AAAA",
+    "mldsa65": "AAAA"
+  }
+}

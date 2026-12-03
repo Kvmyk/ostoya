@@ -1,0 +1,31 @@
+{
+  "apiVersion": "ostoya.dev/v1",
+  "kind": "DefenseContent",
+  "metadata": {
+    "name": "core-detections",
+    "version": 12,
+    "issued": "2026-12-10"
+  },
+  "spec": {
+    "sigma": [
+      {
+        "path": "rules/ssh_bruteforce.yml",
+        "source": "https://github.com/SigmaHQ/sigma",
+        "license": "DRL-1.1",
+        "attack": [
+          "T1110"
+        ]
+      }
+    ],
+    "agentHeuristics": {
+      "interCommandSeconds": {
+        "min": 1.5,
+        "max": 20
+      }
+    },
+    "responses": {
+      "tempBlockTTL": "4h",
+      "maxAutoBlocksPerMinute": 20
+    }
+  }
+}
