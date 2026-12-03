@@ -1,0 +1,200 @@
+{
+  "apiVersion": "ostoya.dev/v1",
+  "kind": "CryptoScanReport",
+  "tool": {
+    "name": "ostoya",
+    "version": "test"
+  },
+  "time": "2026-12-03T12:00:00Z",
+  "levelsTable": {
+    "name": "levels-2026",
+    "version": 1
+  },
+  "targetLevel": 2,
+  "assets": [
+    {
+      "hostID": "db",
+      "service": "sshd",
+      "version": "OpenSSH_10.0p1 Debian-7, OpenSSL 3.5.1",
+      "source": "inspect",
+      "level": 2,
+      "weakestAccepted": 1,
+      "assessed": true,
+      "algorithms": [
+        {
+          "algorithm": "ssh-kex:mlkem768x25519-sha256",
+          "category": "ssh-kex",
+          "name": "mlkem768x25519-sha256",
+          "level": 2,
+          "status": "allowed",
+          "affectsLevel": true
+        },
+        {
+          "algorithm": "ssh-kex:curve25519-sha256",
+          "category": "ssh-kex",
+          "name": "curve25519-sha256",
+          "level": 1,
+          "status": "allowed",
+          "affectsLevel": true
+        },
+        {
+          "algorithm": "ssh-hostkey:ssh-ed25519",
+          "category": "ssh-hostkey",
+          "name": "ssh-ed25519",
+          "level": 1,
+          "status": "allowed",
+          "affectsLevel": true
+        },
+        {
+          "algorithm": "ssh-mac:hmac-sha1",
+          "category": "ssh-mac",
+          "name": "hmac-sha1",
+          "level": 0,
+          "status": "forbidden",
+          "affectsLevel": false
+        },
+        {
+          "algorithm": "ssh-cipher:future@example.com",
+          "category": "ssh-cipher",
+          "name": "future@example.com",
+          "level": 0,
+          "status": "unknown",
+          "affectsLevel": false
+        }
+      ],
+      "supportedAlgorithms": [
+        "ssh-kex:diffie-hellman-group1-sha1"
+      ],
+      "publicFingerprints": [
+        "SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU"
+      ]
+    },
+    {
+      "hostID": "empty",
+      "service": "nginx",
+      "version": "",
+      "source": "inspect",
+      "level": 0,
+      "weakestAccepted": 0,
+      "assessed": false,
+      "algorithms": [],
+      "supportedAlgorithms": [],
+      "publicFingerprints": []
+    },
+    {
+      "hostID": "old",
+      "service": "sshd",
+      "version": "",
+      "source": "inspect",
+      "level": 0,
+      "weakestAccepted": 0,
+      "assessed": true,
+      "algorithms": [
+        {
+          "algorithm": "ssh-kex:diffie-hellman-group14-sha256",
+          "category": "ssh-kex",
+          "name": "diffie-hellman-group14-sha256",
+          "level": 0,
+          "status": "forbidden",
+          "affectsLevel": true
+        },
+        {
+          "algorithm": "ssh-kex:mystery",
+          "category": "ssh-kex",
+          "name": "mystery",
+          "level": 0,
+          "status": "unknown",
+          "affectsLevel": true
+        }
+      ],
+      "supportedAlgorithms": [],
+      "publicFingerprints": []
+    },
+    {
+      "hostID": "web:443",
+      "service": "tls",
+      "version": "",
+      "source": "probe",
+      "level": 1,
+      "weakestAccepted": 1,
+      "assessed": true,
+      "algorithms": [
+        {
+          "algorithm": "tls-proto:TLSv1.2",
+          "category": "tls-proto",
+          "name": "TLSv1.2",
+          "level": 1,
+          "status": "allowed",
+          "affectsLevel": true
+        },
+        {
+          "algorithm": "tls-proto:TLSv1.3",
+          "category": "tls-proto",
+          "name": "TLSv1.3",
+          "level": 1,
+          "status": "allowed",
+          "affectsLevel": true
+        },
+        {
+          "algorithm": "tls-group:X25519",
+          "category": "tls-group",
+          "name": "X25519",
+          "level": 1,
+          "status": "allowed",
+          "affectsLevel": true
+        },
+        {
+          "algorithm": "cert-key:ecdsa:256",
+          "category": "cert-key",
+          "name": "ecdsa",
+          "level": 1,
+          "status": "allowed",
+          "affectsLevel": true
+        },
+        {
+          "algorithm": "tls-cipher:TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA",
+          "category": "tls-cipher",
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA",
+          "level": 0,
+          "status": "forbidden",
+          "affectsLevel": false
+        }
+      ],
+      "supportedAlgorithms": [],
+      "publicFingerprints": [
+        "SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU"
+      ]
+    },
+    {
+      "hostID": "wg",
+      "service": "wireguard",
+      "version": "",
+      "source": "inspect",
+      "level": 2,
+      "weakestAccepted": 2,
+      "assessed": true,
+      "algorithms": [
+        {
+          "algorithm": "wg-psk:present",
+          "category": "wg-psk",
+          "name": "present",
+          "level": 2,
+          "status": "allowed",
+          "affectsLevel": true
+        }
+      ],
+      "supportedAlgorithms": [],
+      "publicFingerprints": []
+    }
+  ],
+  "errors": [
+    {
+      "target": "empty/nginx",
+      "message": "not assessed: no key exchange was inspected"
+    },
+    {
+      "target": "gone:22",
+      "message": "dial tcp: connection refused"
+    }
+  ]
+}

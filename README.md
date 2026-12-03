@@ -3,8 +3,9 @@
 Adaptive cryptographic and attack defense for homelabs and small businesses.
 The name `ostoya` is a working name.
 
-> **Status: C0 (core and skeleton). Not usable yet.** The `ostoya` and
-> `ostoya-trap` commands only print help and their version.
+> **Status: K1 (crypto scan) in progress. Not usable yet.** `ostoya crypto
+> scan` probes and inspects services; it changes nothing on them. `ostoya-trap`
+> only prints help and its version.
 
 ## Planned modules
 
@@ -17,6 +18,30 @@ The name `ostoya` is a working name.
 
 The full specification is in [SPEC.md](SPEC.md) (currently in Polish). Stages
 and their acceptance criteria are in section 13.
+
+## Crypto scan
+
+```sh
+ostoya crypto scan --target ssh=server.example --target tls=web.example:443 \
+  --inspect ostoya@server.example --identity ./id_ostoya --known-hosts ./known_hosts \
+  --format cbom --out report.cbom.json
+```
+
+`--target tls=` verifies certificates against the system roots; set
+`SSL_CERT_FILE` to trust a private one. `--inspect` needs the host key in the
+known hosts file and the sudo rules of
+[ADR 0005](docs/adr/0005-transport-and-host-inspection.md).
+
+`--format` is `json` (default), `cbom` (CycloneDX 1.6) or `sarif` (2.1.0).
+`--inspect` logs in as a dedicated unprivileged user; root login is refused. The
+exit status is 0 if everything was assessed, 1 if something could not be scanned
+or written, and 2 on a usage error.
+
+Levels: 3 strengthened hybrid, 2 hybrid (target), 1 classical, 0 forbidden or
+unknown. A service gets level 0 if any enabled protocol, key exchange or key is
+forbidden or unknown, and otherwise the level of its best key exchange. Reports
+also show the weakest accepted level. See
+[ADR 0006](docs/adr/0006-crypto-levels-and-reports.md).
 
 ## Development
 

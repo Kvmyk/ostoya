@@ -49,6 +49,11 @@ lab-up:
 lab-down:
 	$(COMPOSE) down -v
 
+# Integration tests run in the itest service on the internal lab network,
+# which has no internet access: modules are downloaded into the shared
+# ostoya-gomod volume first (docs/adr/0005).
 itest:
 	bash lab/smoke.sh
-	$(RUN) go test -race -tags integration ./...
+	MSYS_NO_PATHCONV=1 docker run --rm -v "$(CURDIR):/src" -v ostoya-gomod:/go/pkg/mod -w /src $(GO_IMAGE) go mod download
+	docker volume create ostoya-gocache >/dev/null
+	$(COMPOSE) --profile itest run --rm itest

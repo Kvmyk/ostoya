@@ -1,0 +1,1 @@
+{"apps":{"http":{"servers":{"srv0":{"listen":[":443"],"routes":[{"match":[{"host":["caddy"]}],"handle":[{"handler":"subroute","routes":[{"handle":[{"body":"ok","handler":"static_response","status_code":200}],"match":[{"path":["/health"]}]}]}],"terminal":true}]}}},"tls":{"automation":{"policies":[{"subjects":["caddy"],"issuers":[{"module":"internal"}]}]}}}}
