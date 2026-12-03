@@ -17,6 +17,7 @@ CMD ["sh", "-ec", "sh /usr/local/bin/lab-sshd; exec /usr/sbin/sshd -D -e"]
 
 FROM target AS nginx
 RUN apt-get update && apt-get install -y --no-install-recommends nginx curl && rm -rf /var/lib/apt/lists/*
+RUN mkdir -p /etc/nginx/ostoya
 COPY nginx.conf /etc/nginx/nginx.conf
 COPY nginx-start.sh /usr/local/bin/lab-nginx
 CMD ["sh", "-ec", "sh /usr/local/bin/lab-sshd; /usr/sbin/sshd -e; exec sh /usr/local/bin/lab-nginx"]
@@ -31,6 +32,7 @@ RUN apk add --no-cache openssh-server \
     && adduser -D -s /bin/sh ostoya && sed -i -E 's/^ostoya:[^:]*:/ostoya:*:/' /etc/shadow
 COPY sshd_config /etc/ssh/sshd_config
 COPY target-sshd.sh /usr/local/bin/lab-sshd
+RUN mkdir -p /etc/caddy/ostoya
 COPY caddy-root.sh /usr/local/bin/lab-caddy-root
 CMD ["sh", "-ec", "sh /usr/local/bin/lab-sshd; /usr/sbin/sshd -e; sh /usr/local/bin/lab-caddy-root & exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile"]
 

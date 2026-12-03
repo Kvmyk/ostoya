@@ -68,16 +68,9 @@ func parseScan(args []string) (scanOptions, error) {
 		o.targets = append(o.targets, t)
 		return err
 	})
-	flags.Func("inspect", "", func(s string) error {
-		h, err := parseInspect(s)
-		o.hosts = append(o.hosts, h)
-		return err
-	})
-	flags.StringVar(&o.creds.IdentityFile, "identity", "", "")
-	flags.StringVar(&o.creds.KnownHostsFile, "known-hosts", "", "")
+	inspectFlags(flags, &o.hosts, &o.creds, &o.timeout)
 	flags.StringVar(&o.format, "format", "json", "")
 	flags.StringVar(&o.out, "out", "", "")
-	flags.DurationVar(&o.timeout, "timeout", 30*time.Second, "")
 	if err := flags.Parse(args); err != nil {
 		return o, err
 	}
@@ -88,12 +81,30 @@ func parseScan(args []string) (scanOptions, error) {
 		return o, errors.New("nothing to scan: give --target or --inspect")
 	case formats[o.format] == nil:
 		return o, fmt.Errorf("unknown format %q", o.format)
-	case o.timeout <= 0:
-		return o, errors.New("--timeout must be positive")
-	case len(o.hosts) > 0 && (o.creds.IdentityFile == "" || o.creds.KnownHostsFile == ""):
-		return o, errors.New("--inspect needs --identity and --known-hosts")
 	}
-	return o, nil
+	return o, checkInspect(o.hosts, o.creds, o.timeout)
+}
+
+// inspectFlags registers the flags shared by the commands that log in to hosts.
+func inspectFlags(flags *flag.FlagSet, hosts *[]transport.Host, creds *credentials, timeout *time.Duration) {
+	flags.Func("inspect", "", func(s string) error {
+		h, err := parseInspect(s)
+		*hosts = append(*hosts, h)
+		return err
+	})
+	flags.StringVar(&creds.IdentityFile, "identity", "", "")
+	flags.StringVar(&creds.KnownHostsFile, "known-hosts", "", "")
+	flags.DurationVar(timeout, "timeout", 30*time.Second, "")
+}
+
+func checkInspect(hosts []transport.Host, creds credentials, timeout time.Duration) error {
+	switch {
+	case timeout <= 0:
+		return errors.New("--timeout must be positive")
+	case len(hosts) > 0 && (creds.IdentityFile == "" || creds.KnownHostsFile == ""):
+		return errors.New("--inspect needs --identity and --known-hosts")
+	}
+	return nil
 }
 
 // splitAddress splits host[:port]; IPv6 addresses with a port need brackets.

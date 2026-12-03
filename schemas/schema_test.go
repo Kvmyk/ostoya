@@ -65,7 +65,7 @@ func TestContracts(t *testing.T) {
 				bad("http.extra", true)
 				bad("timestamp", nil)
 			case "crypto-profile":
-				for level := 0; level <= 3; level++ {
+				for level := 1; level <= 3; level++ {
 					profile := fresh()
 					profile["spec"].(map[string]any)["minimumLevel"] = level
 					if err := s.Validate(profile); err != nil {
@@ -73,6 +73,13 @@ func TestContracts(t *testing.T) {
 					}
 				}
 				bad("spec.minimumLevel", 4)
+				bad("spec.minimumLevel", 0)
+				bad("metadata.name", "base line")
+				bad("metadata.name", "baseline@3")
+				bad("metadata.sources", []any{"http://www.openssh.org/pq.html"})
+				bad("spec.ssh.kex", []any{"rsa-sha2-256:1024"})
+				bad("spec.certificates.keyBits", 0)
+				bad("spec.certificates.keySize", 384)
 				bad("metadata.signers", []any{})
 				bad("spec.threshold", 1)
 			case "defense-content":

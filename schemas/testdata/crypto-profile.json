@@ -27,7 +27,7 @@
         "curve25519-sha256"
       ],
       "hostKeys": [
-        "ed25519"
+        "ssh-ed25519"
       ]
     },
     "wireguard": {
@@ -35,7 +35,8 @@
       "pskRotationDays": 30
     },
     "certificates": {
-      "keyType": "ecdsa-p384",
+      "keyType": "ecdsa",
+      "keyBits": 384,
       "maxLifetimeDays": 90
     }
   }

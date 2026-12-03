@@ -94,6 +94,7 @@ func (p *Plugin) Inspect(ctx context.Context, h transport.Host) (inventory.State
 		withPSK += i.peersWithPSK
 	}
 	// Level 2 needs a PSK on every peer; no peers proves nothing.
+	st.Peers = peers
 	if peers > 0 && withPSK == peers {
 		st.Algorithms = []string{"wg-psk:present"}
 	} else {
@@ -102,9 +103,15 @@ func (p *Plugin) Inspect(ctx context.Context, h transport.Host) (inventory.State
 	return st, nil
 }
 
-// Plan is implemented in stage K2.
-func (*Plugin) Plan(context.Context, inventory.State, policy.Profile) ([]plan.Change, error) {
-	return nil, hostcmd.NotImplemented(Name, "plan")
+// Plan reports the preshared keys the profile requires as a pending action
+// for both ends of every peer. It never handles key material.
+// It does not contact the host and never proposes a weaker configuration:
+// if the profile cannot be met it returns a *plugins.LevelError.
+func (*Plugin) Plan(ctx context.Context, s inventory.State, p policy.Profile) ([]plan.Change, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	return planWireGuard(s, p)
 }
 
 // Apply is implemented in stage K3.

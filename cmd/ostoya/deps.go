@@ -17,10 +17,6 @@ import (
 
 	"github.com/Kvmyk/ostoya/internal/core/transport"
 	"github.com/Kvmyk/ostoya/internal/crypto/inventory"
-	"github.com/Kvmyk/ostoya/internal/crypto/plugins"
-	"github.com/Kvmyk/ostoya/internal/crypto/plugins/caddy"
-	"github.com/Kvmyk/ostoya/internal/crypto/plugins/nginx"
-	"github.com/Kvmyk/ostoya/internal/crypto/plugins/sshd"
 	"github.com/Kvmyk/ostoya/internal/crypto/plugins/wireguard"
 	"github.com/Kvmyk/ostoya/internal/crypto/probe"
 )
@@ -122,7 +118,7 @@ func (i sshInspector) Inspect(ctx context.Context, h transport.Host, c credentia
 		states   []inventory.State
 		failures []error
 	)
-	for _, p := range []plugins.Plugin{sshd.New(conn), nginx.New(conn), caddy.New(conn), wireguard.New(conn)} {
+	for _, p := range cryptoPlugins(conn) {
 		found, err := p.Detect(ctx, h)
 		if err != nil {
 			failures = append(failures, err)
