@@ -64,13 +64,13 @@ func TestVerifyRejectsBrokenHybridParts(t *testing.T) {
 	otherSig := mustSign(t, other, PurposeContentStable, payload)
 
 	cases := map[string]func(s *Signature){
-		"missing ed25519":   func(s *Signature) { s.Ed25519 = nil },
-		"missing ml-dsa":    func(s *Signature) { s.MLDSA65 = nil },
-		"missing both":      func(s *Signature) { s.Ed25519, s.MLDSA65 = nil, nil },
-		"flipped ed25519":   func(s *Signature) { s.Ed25519[3] ^= 0x01 },
-		"flipped ml-dsa":    func(s *Signature) { s.MLDSA65[100] ^= 0x01 },
-		"short ed25519":     func(s *Signature) { s.Ed25519 = s.Ed25519[:ed25519.SignatureSize-1] },
-		"long ml-dsa":       func(s *Signature) { s.MLDSA65 = append(s.MLDSA65, 0) },
+		"missing ed25519": func(s *Signature) { s.Ed25519 = nil },
+		"missing ml-dsa":  func(s *Signature) { s.MLDSA65 = nil },
+		"missing both":    func(s *Signature) { s.Ed25519, s.MLDSA65 = nil, nil },
+		"flipped ed25519": func(s *Signature) { s.Ed25519[3] ^= 0x01 },
+		"flipped ml-dsa":  func(s *Signature) { s.MLDSA65[100] ^= 0x01 },
+		"short ed25519":   func(s *Signature) { s.Ed25519 = s.Ed25519[:ed25519.SignatureSize-1] },
+		"long ml-dsa":     func(s *Signature) { s.MLDSA65 = append(s.MLDSA65, 0) },
 		"ed25519 from other key": func(s *Signature) {
 			s.Ed25519 = bytes.Clone(otherSig.Ed25519)
 		},

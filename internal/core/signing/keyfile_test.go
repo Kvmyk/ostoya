@@ -18,7 +18,7 @@ import (
 func secretForms(t *testing.T, k *PrivateKey) []string {
 	t.Helper()
 	var forms []string
-	for _, seed := range [][]byte{k.s.ed.Seed(), k.s.ml.Bytes(), []byte(k.s.ed)} {
+	for _, seed := range [][]byte{k.s.ed.Seed(), k.s.ml.Bytes(), []byte(*k.s.ed)} {
 		forms = append(forms,
 			string(seed),
 			hex.EncodeToString(seed),

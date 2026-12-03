@@ -157,14 +157,14 @@ func TestNewVerifierRejectsBadConfig(t *testing.T) {
 		m       int
 		trusted []PublicKey
 	}{
-		"m zero":         {PurposeAudit, 0, pub},
-		"m negative":     {PurposeAudit, -1, pub},
-		"m above n":      {PurposeAudit, 3, pub},
-		"no keys":        {PurposeAudit, 1, nil},
-		"zero key":       {PurposeAudit, 1, []PublicKey{{}}},
-		"duplicate key":  {PurposeAudit, 1, []PublicKey{pub[0], pub[0]}},
-		"bad purpose":    {"Stable!", 1, pub},
-		"empty purpose":  {"", 1, pub},
+		"m zero":        {PurposeAudit, 0, pub},
+		"m negative":    {PurposeAudit, -1, pub},
+		"m above n":     {PurposeAudit, 3, pub},
+		"no keys":       {PurposeAudit, 1, nil},
+		"zero key":      {PurposeAudit, 1, []PublicKey{{}}},
+		"duplicate key": {PurposeAudit, 1, []PublicKey{pub[0], pub[0]}},
+		"bad purpose":   {"Stable!", 1, pub},
+		"empty purpose": {"", 1, pub},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
