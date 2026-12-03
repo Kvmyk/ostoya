@@ -3,9 +3,9 @@
 Adaptive cryptographic and attack defense for homelabs and small businesses.
 The name `ostoya` is a working name.
 
-> **Status: K1 (crypto scan) in progress. Not usable yet.** The scan command
-> exists, but its network probe and SSH inspection are not connected yet.
-> `ostoya-trap` only prints help and its version.
+> **Status: K1 (crypto scan) in progress. Not usable yet.** `ostoya crypto
+> scan` probes and inspects services; it changes nothing on them. `ostoya-trap`
+> only prints help and its version.
 
 ## Planned modules
 
@@ -26,6 +26,11 @@ ostoya crypto scan --target ssh=server.example --target tls=web.example:443 \
   --inspect ostoya@server.example --identity ./id_ostoya --known-hosts ./known_hosts \
   --format cbom --out report.cbom.json
 ```
+
+`--target tls=` verifies certificates against the system roots; set
+`SSL_CERT_FILE` to trust a private one. `--inspect` needs the host key in the
+known hosts file and the sudo rules of
+[ADR 0005](docs/adr/0005-transport-and-host-inspection.md).
 
 `--format` is `json` (default), `cbom` (CycloneDX 1.6) or `sarif` (2.1.0).
 `--inspect` logs in as a dedicated unprivileged user; root login is refused. The
