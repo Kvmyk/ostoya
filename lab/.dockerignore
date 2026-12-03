@@ -1,0 +1,6 @@
+*
+!aptly.sh
+!nginx.conf
+!pebble.json
+!sshd_config
+!wireguard.sh
