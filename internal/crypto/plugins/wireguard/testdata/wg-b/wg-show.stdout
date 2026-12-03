@@ -1,0 +1,10 @@
+interface: wg0
+  public key: gxJR8OVzcYrTiWd2CKbkomwk/O9e+IRCBph6b/UUonw=
+  private key: (hidden)
+  listening port: 51820
+
+peer: 84FffrQgqDhjG4LdRz7uWkDXd8H9W2yriGLOZuCxujE=
+  endpoint: 172.18.0.13:51820
+  allowed ips: 10.77.0.1/32
+  latest handshake: 1 minute, 45 seconds ago
+  transfer: 5.25 KiB received, 5.27 KiB sent
