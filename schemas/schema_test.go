@@ -1,13 +1,16 @@
 package schemas_test
 
 import (
+	"embed"
 	"encoding/json"
-	"os"
 	"strings"
 	"testing"
 
 	js "github.com/santhosh-tekuri/jsonschema/v6"
 )
+
+//go:embed testdata/*.json
+var fixtures embed.FS
 
 func TestContracts(t *testing.T) {
 	for _, fixture := range []string{"crypto-profile", "event", "defense-content", "fast", "audit-entry", "audit-head"} {
@@ -22,7 +25,7 @@ func TestContracts(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			b, err := os.ReadFile("testdata/" + fixture + ".json")
+			b, err := fixtures.ReadFile("testdata/" + fixture + ".json")
 			if err != nil {
 				t.Fatal(err)
 			}
