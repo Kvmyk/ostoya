@@ -3,10 +3,12 @@
 Adaptive cryptographic and attack defense for homelabs and small businesses.
 The name `ostoya` is a working name.
 
-> **Status: K3 (transactional deployment) in progress. Not usable yet.** `ostoya crypto
-> scan` and `ostoya crypto plan` change nothing on hosts. `ostoya crypto apply`
-> changes hosts only through the root helper of ADR 0010, with automatic
-> rollback. `ostoya-trap` only prints help and its version.
+> **Status: v0.4.0, stage K3 (transactional deployment) finished; next is D1.
+> Not ready for production yet.** `ostoya crypto scan` and `ostoya crypto plan`
+> change nothing on hosts. `ostoya crypto apply` changes hosts only through the
+> root helper of ADR 0010, with automatic rollback. `ostoya-trap` only prints
+> help and its version. Releases and changes are listed in
+> [CHANGELOG.md](CHANGELOG.md); decisions in [docs/adr](docs/adr/README.md).
 
 ## Planned modules
 
