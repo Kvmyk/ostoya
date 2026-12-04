@@ -1,7 +1,7 @@
 // Command ostoya is the command line interface of ostoya.
 //
-// At the current stage the help, version, crypto scan and crypto plan commands
-// exist.
+// At the current stage the help, version, crypto scan, crypto plan, crypto
+// apply, confirm and rollback commands exist.
 package main
 
 import (
@@ -24,6 +24,15 @@ Usage:
   ostoya crypto plan [flags]
                     Print the changes that bring hosts to a signed crypto
                     profile. See "ostoya crypto plan --help".
+  ostoya crypto apply [flags]
+                    Deploy the planned changes as one transaction with
+                    backup, dead man's switch, health check and rollback.
+                    See "ostoya crypto apply --help".
+  ostoya confirm <apply-id> [flags]
+                    Make an armed apply permanent.
+  ostoya rollback <apply-id> [flags]
+                    Restore the backups of an apply.
+                    See "ostoya confirm --help".
 `
 
 func main() {
@@ -44,6 +53,12 @@ func runWith(ctx context.Context, deps scanDeps, args []string, stdout, stderr i
 	}
 	if len(args) >= 2 && args[0] == "crypto" && args[1] == "plan" {
 		return runPlan(ctx, defaultPlanDeps(), args[2:], stdout, stderr)
+	}
+	if len(args) >= 2 && args[0] == "crypto" && args[1] == "apply" {
+		return runApply(ctx, defaultApplyDeps(), args[2:], stdout, stderr)
+	}
+	if len(args) >= 1 && (args[0] == "confirm" || args[0] == "rollback") {
+		return runTx(ctx, defaultApplyDeps(), args[0], args[1:], stdout, stderr)
 	}
 	if len(args) == 1 {
 		switch args[0] {

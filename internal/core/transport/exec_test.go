@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 )
@@ -174,5 +175,38 @@ func TestLocalRunCapsOutput(t *testing.T) {
 	_, err := e.Run(context.Background(), Command{Path: "head", Args: []string{"-c", "5000000", "/dev/zero"}})
 	if !errors.Is(err, ErrOutputTooLarge) {
 		t.Fatalf("error = %v, want ErrOutputTooLarge", err)
+	}
+}
+
+func TestArgvCapsStdinAndStringOmitsIt(t *testing.T) {
+	c := Command{Path: "/usr/bin/cat", Stdin: []byte("KexAlgorithms secret-looking-content\n")}
+	if _, err := c.Argv(); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(c.String(), "secret-looking-content") {
+		t.Fatalf("String() = %q includes standard input", c.String())
+	}
+	c.Stdin = make([]byte, MaxInput)
+	if _, err := c.Argv(); err != nil {
+		t.Fatalf("stdin at the limit: %v", err)
+	}
+	c.Stdin = make([]byte, MaxInput+1)
+	if _, err := c.Argv(); !errors.Is(err, ErrInvalidCommand) {
+		t.Fatalf("stdin over the limit: error = %v, want ErrInvalidCommand", err)
+	}
+}
+
+func TestLocalRunPassesStdin(t *testing.T) {
+	e := openLocal(t)
+	in := []byte("a\nb $(touch x)\n")
+	res, err := e.Run(context.Background(), Command{Path: "cat", Stdin: in})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(res.Stdout) != string(in) {
+		t.Fatalf("stdout = %q, want %q", res.Stdout, in)
+	}
+	if _, err := e.Run(context.Background(), Command{Path: "cat", Stdin: make([]byte, MaxInput+1)}); !errors.Is(err, ErrInvalidCommand) {
+		t.Fatalf("oversized stdin: error = %v, want ErrInvalidCommand", err)
 	}
 }

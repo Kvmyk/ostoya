@@ -1,0 +1,3 @@
+# Managed by Ostoya; do not edit. TLS per the signed crypto profile. Sources: https://caddyserver.com/docs/caddyfile/directives/tls https://go.dev/doc/go1.24#cryptotlspkgcryptotls
+protocols %s
+curves %s

@@ -14,6 +14,7 @@ import (
 	"github.com/Kvmyk/ostoya/internal/core/transport"
 	"github.com/Kvmyk/ostoya/internal/crypto/inventory"
 	"github.com/Kvmyk/ostoya/internal/crypto/plugins"
+	"github.com/Kvmyk/ostoya/internal/crypto/plugins/internal/deploy"
 	"github.com/Kvmyk/ostoya/internal/crypto/plugins/internal/hostcmd"
 )
 
@@ -28,13 +29,21 @@ var caddyPaths = []string{"/usr/bin/caddy", "/usr/local/bin/caddy"}
 
 // Plugin inspects TLS settings of Caddy.
 type Plugin struct {
-	conn transport.Connector
+	conn     transport.Connector
+	deployer apply.Deployer
+	tls      deploy.TLSCheck
 }
 
 var _ plugins.Plugin = (*Plugin)(nil)
 
 // New returns the Caddy plugin using c to reach hosts.
-func New(c transport.Connector) *Plugin { return &Plugin{conn: c} }
+func New(c transport.Connector, opts ...Option) *Plugin {
+	p := &Plugin{conn: c}
+	for _, o := range opts {
+		o(p)
+	}
+	return p
+}
 
 // Name returns "caddy".
 func (*Plugin) Name() string { return Name }
@@ -116,21 +125,6 @@ func (*Plugin) Plan(ctx context.Context, s inventory.State, p policy.Profile) ([
 		return nil, err
 	}
 	return planCaddy(s, p)
-}
-
-// Apply is implemented in stage K3.
-func (*Plugin) Apply(context.Context, transport.Host, plan.Change) (apply.Applied, error) {
-	return apply.Applied{}, hostcmd.NotImplemented(Name, "apply")
-}
-
-// Verify is implemented in stage K3.
-func (*Plugin) Verify(context.Context, transport.Host, plan.Change) error {
-	return hostcmd.NotImplemented(Name, "verify")
-}
-
-// Rollback is implemented in stage K3.
-func (*Plugin) Rollback(context.Context, transport.Host, apply.Applied) error {
-	return hostcmd.NotImplemented(Name, "rollback")
 }
 
 // parseVersion reads "v2.10.2 h1:..." and returns "v2.10.2".

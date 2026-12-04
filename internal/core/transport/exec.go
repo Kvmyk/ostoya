@@ -15,6 +15,10 @@ const DefaultCommandTimeout = 30 * time.Second
 // MaxOutput caps each of stdout and stderr of one command.
 const MaxOutput = 4 << 20
 
+// MaxInput caps Command.Stdin. Ostoya sends only managed configuration
+// files, which are far smaller (docs/adr/0011).
+const MaxInput = 16 << 10
+
 // ExitNotFound is the exit code reported when the program does not exist,
 // matching the POSIX shell convention so local and SSH execution agree.
 const ExitNotFound = 127
@@ -33,10 +37,15 @@ var (
 
 // Command is a program and its argument vector. It is never interpreted by a
 // local shell. Sudo runs it as "sudo -n -- Path Args...".
+//
+// Stdin, if not nil, is the whole standard input of the program, at most
+// MaxInput bytes. It is never part of String, so it never reaches logs or
+// errors.
 type Command struct {
-	Path string
-	Args []string
-	Sudo bool
+	Path  string
+	Args  []string
+	Sudo  bool
+	Stdin []byte
 }
 
 // Result is the outcome of a command that ran. A non-zero ExitCode is not a
@@ -53,15 +62,25 @@ type Executor interface {
 	Close() error
 }
 
+// Pinger is implemented by executors that can check that their connection is
+// still alive without running a command. The SSH executor implements it.
+type Pinger interface {
+	Ping(ctx context.Context) error
+}
+
 // Connector opens an Executor for a host.
 type Connector interface {
 	Open(ctx context.Context, h Host) (Executor, error)
 }
 
-// Argv returns the full argument vector, including the sudo prefix.
+// Argv returns the full argument vector, including the sudo prefix. It also
+// rejects a Stdin larger than MaxInput, so every executor enforces the cap.
 func (c Command) Argv() ([]string, error) {
 	if c.Path == "" {
 		return nil, fmt.Errorf("%w: empty program", ErrInvalidCommand)
+	}
+	if len(c.Stdin) > MaxInput {
+		return nil, fmt.Errorf("%w: standard input is %d bytes, limit %d", ErrInvalidCommand, len(c.Stdin), MaxInput)
 	}
 	argv := make([]string, 0, len(c.Args)+4)
 	if c.Sudo {
