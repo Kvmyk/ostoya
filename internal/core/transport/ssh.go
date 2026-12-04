@@ -1,6 +1,7 @@
 package transport
 
 import (
+	"bytes"
 	"context"
 	"crypto/ed25519"
 	"crypto/rand"
@@ -158,6 +159,30 @@ type sshExecutor struct {
 
 func (e *sshExecutor) Close() error { return e.client.Close() }
 
+// Ping sends an OpenSSH keepalive global request and waits for any reply. A
+// server that refuses the request still proves the connection is alive. If
+// the context ends first, the connection is closed, because a reply that does
+// not arrive in time means it cannot be trusted any more.
+func (e *sshExecutor) Ping(ctx context.Context) error {
+	ctx, cancel := withDefaultTimeout(ctx)
+	defer cancel()
+	done := make(chan error, 1)
+	go func() {
+		_, _, err := e.client.SendRequest("keepalive@openssh.com", true, nil)
+		done <- err
+	}()
+	select {
+	case <-ctx.Done():
+		_ = e.client.Close()
+		return fmt.Errorf("transport: ping: %w", ctx.Err())
+	case err := <-done:
+		if err != nil {
+			return fmt.Errorf("transport: ping: %w", err)
+		}
+		return nil
+	}
+}
+
 // Run sends the quoted argument vector as the SSH exec request. The remote
 // account must use a POSIX login shell.
 func (e *sshExecutor) Run(ctx context.Context, c Command) (Result, error) {
@@ -190,6 +215,10 @@ func (e *sshExecutor) Run(ctx context.Context, c Command) (Result, error) {
 	}
 	defer func() { _ = sess.Close() }()
 
+	if c.Stdin != nil {
+		// The session sends EOF once the reader is drained.
+		sess.Stdin = bytes.NewReader(c.Stdin)
+	}
 	var stdout, stderr limitedBuffer
 	sess.Stdout = &stdout
 	sess.Stderr = &stderr
