@@ -57,6 +57,7 @@ itest:
 	MSYS_NO_PATHCONV=1 docker run --rm -v "$(CURDIR):/src" -v ostoya-gomod:/go/pkg/mod -w /src $(GO_IMAGE) go mod download
 	docker volume create ostoya-gocache >/dev/null
 	$(COMPOSE) --profile itest run --rm itest
+	$(COMPOSE) --profile itest run --rm itest bash /src/lab/helper-expiry.sh
 
 # Maintainer tools for signed crypto profiles (docs/adr/0007, README "Signing
 # crypto profiles"). The private key never enters the repository: make
