@@ -39,4 +39,3 @@ for attempt in {1..10}; do
 done
 echo "ssh-new did not report completed rollback" >&2
 exit 1
-
