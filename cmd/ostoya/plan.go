@@ -13,6 +13,7 @@ import (
 
 	"golang.org/x/term"
 
+	"github.com/Kvmyk/ostoya/internal/core/plan"
 	"github.com/Kvmyk/ostoya/internal/core/policy"
 	"github.com/Kvmyk/ostoya/internal/core/report"
 	"github.com/Kvmyk/ostoya/internal/core/signing"
@@ -69,6 +70,9 @@ type planResult struct {
 	unreachable []string
 	// failures names each service that could not be planned.
 	failures []string
+	// changes are the planned changes whose diffs are in diff. "crypto
+	// apply" deploys them.
+	changes []plan.Change
 }
 
 // plannerFunc turns inspected states into planned changes for an accepted
