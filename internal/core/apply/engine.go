@@ -490,7 +490,7 @@ func (e *Engine) health(ctx context.Context, r *run, t Target) error {
 	h := t.Host
 	hctx, cancel := context.WithTimeout(ctx, e.stepTimeout())
 	defer cancel()
-	fresh, err := e.Conn.Open(hctx, h)
+	fresh, err := e.openAfterReload(hctx, h)
 	if err != nil {
 		_ = e.record(ctx, r.id, step{name: "health", target: h.ID, code: "new-connection"})
 		return fmt.Errorf("%s: %w: new connection: %w", h.ID, ErrHealth, err)

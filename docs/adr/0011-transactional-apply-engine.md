@@ -87,6 +87,9 @@ the CLI.
   report state `armed`, a timer and a deadline, or the change is never staged.
   `stage` must report the digest of the planned bytes. A host that writes
   other bytes than the ones the operator saw in the diff fails the change.
+- The health connection is retried on network failures only (refused, reset,
+  closed) for at most half the step timeout, because a reload of sshd closes
+  its listener for a moment. Rejected logins and host keys are final.
 - Health check: a NEW connection must open, the helper must report
   `reloaded` with the planned digest over it, and the plugin's `Verify` must
   pass using a connection of its own. S must still answer a ping afterwards.

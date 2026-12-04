@@ -163,12 +163,12 @@ func TestNoPrivateKeyMaterialInStateOrErrors(t *testing.T) {
 	pt.AssertNoKeyMaterial(t, st, err)
 }
 
-func TestLaterStagesNotImplemented(t *testing.T) {
+func TestWithoutDeployerNothingChanges(t *testing.T) {
 	p := New(&transporttest.Fake{})
 	if _, err := p.Apply(context.Background(), host, plan.Change{}); !errors.Is(err, plugins.ErrNotImplemented) {
 		t.Errorf("Apply error = %v", err)
 	}
-	if err := p.Verify(context.Background(), host, plan.Change{}); !errors.Is(err, plugins.ErrNotImplemented) {
+	if err := p.Verify(context.Background(), host, plan.Change{}); !errors.Is(err, plugins.ErrInvalidChange) {
 		t.Errorf("Verify error = %v", err)
 	}
 	if err := p.Rollback(context.Background(), host, apply.Applied{}); !errors.Is(err, plugins.ErrNotImplemented) {
