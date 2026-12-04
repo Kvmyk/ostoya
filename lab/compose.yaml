@@ -37,7 +37,8 @@ x-nginx-health: &nginx-health
 x-wireguard: &wireguard
   <<: *target
   build:
-    context: .
+    context: ..
+    dockerfile: lab/Dockerfile
     target: wireguard
   cap_drop: [ALL]
   # NET_ADMIN for the tunnel; the rest lets sshd switch to the inspection
@@ -66,7 +67,8 @@ services:
   lab-keys:
     <<: *lab
     build:
-      context: .
+      context: ..
+      dockerfile: lab/Dockerfile
       target: keygen
     cap_drop: [ALL]
     command: [sh, -ec, 'umask 077; [ -s /keys/id_ed25519 ] || ssh-keygen -q -t ed25519 -N "" -C ostoya-lab -f /keys/id_ed25519; install -m 0644 /keys/id_ed25519.pub /pub/id_ed25519.pub']
@@ -75,7 +77,8 @@ services:
   ssh-old:
     <<: *target
     build:
-      context: .
+      context: ..
+      dockerfile: lab/Dockerfile
       target: ssh
       args:
         DEBIAN_RELEASE: "12"
@@ -86,7 +89,8 @@ services:
   ssh-new:
     <<: *target
     build:
-      context: .
+      context: ..
+      dockerfile: lab/Dockerfile
       target: ssh
       args:
         DEBIAN_RELEASE: "13"
@@ -97,7 +101,8 @@ services:
   nginx-old:
     <<: *target
     build:
-      context: .
+      context: ..
+      dockerfile: lab/Dockerfile
       target: nginx
       args:
         DEBIAN_RELEASE: "12"
@@ -108,7 +113,8 @@ services:
   nginx-new:
     <<: *target
     build:
-      context: .
+      context: ..
+      dockerfile: lab/Dockerfile
       target: nginx
       args:
         DEBIAN_RELEASE: "13"
@@ -118,10 +124,9 @@ services:
 
   caddy:
     <<: *target
-    # Caddy does not need sudo: the inspection user only reads the Caddyfile.
-    security_opt: [no-new-privileges:true]
     build:
-      context: .
+      context: ..
+      dockerfile: lab/Dockerfile
       target: caddy
     environment: {LAB_NAME: caddy}
     volumes:
@@ -156,7 +161,8 @@ services:
   acme:
     <<: *lab
     build:
-      context: .
+      context: ..
+      dockerfile: lab/Dockerfile
       target: pebble
     healthcheck:
       <<: *health
@@ -180,7 +186,8 @@ services:
   apt-repo:
     <<: *lab
     build:
-      context: .
+      context: ..
+      dockerfile: lab/Dockerfile
       target: aptly
     healthcheck:
       <<: *health
@@ -253,7 +260,7 @@ services:
       - lab-client:/lab/client:ro
       - lab-hostkeys:/lab/hostkeys:ro
       - lab-tls:/lab/tls:ro
-    command: [go, test, -race, -count=1, -tags, integration, ./...]
+    command: [go, test, -p, "1", -race, -count=1, -tags, integration, ./...]
 
 networks:
   lab:
