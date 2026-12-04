@@ -119,6 +119,7 @@ func (srv *testServer) session(ch ssh.Channel, reqs <-chan *ssh.Request, sh stri
 			_ = req.Reply(true, nil)
 			// #nosec G204 -- test server emulates the remote login shell.
 			cmd := exec.CommandContext(ctx, sh, "-c", p.Command)
+			cmd.Stdin = ch
 			cmd.Stdout = ch
 			cmd.Stderr = ch.Stderr()
 			if err := cmd.Start(); err != nil {
@@ -302,5 +303,50 @@ func TestSSHHandshakeHonoursContext(t *testing.T) {
 	}
 	if time.Since(start) > 2*time.Second {
 		t.Fatal("handshake ignored the context deadline")
+	}
+}
+
+func TestSSHRunPassesStdinWithoutArgv(t *testing.T) {
+	client := newSigner(t)
+	srv := startServer(t, client.PublicKey())
+	e, err := pinnedConnector(t, srv, client, srv.hostKey.PublicKey()).Open(context.Background(), srv.host())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = e.Close() }()
+	in := []byte("line one\n'$(touch x)'\n")
+	res, err := e.Run(context.Background(), Command{Path: "cat", Stdin: in})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(res.Stdout) != string(in) || res.ExitCode != 0 {
+		t.Fatalf("result = %q exit %d, want the input back", res.Stdout, res.ExitCode)
+	}
+	if _, err := e.Run(context.Background(), Command{Path: "cat", Stdin: make([]byte, MaxInput+1)}); !errors.Is(err, ErrInvalidCommand) {
+		t.Fatalf("oversized stdin: error = %v, want ErrInvalidCommand", err)
+	}
+}
+
+func TestSSHPingDetectsDeadConnection(t *testing.T) {
+	client := newSigner(t)
+	srv := startServer(t, client.PublicKey())
+	e, err := pinnedConnector(t, srv, client, srv.hostKey.PublicKey()).Open(context.Background(), srv.host())
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, ok := e.(Pinger)
+	if !ok {
+		t.Fatal("SSH executor does not implement Pinger")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := p.Ping(ctx); err != nil {
+		t.Fatalf("ping on a live connection: %v", err)
+	}
+	if err := e.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Ping(ctx); err == nil {
+		t.Fatal("ping on a closed connection succeeded")
 	}
 }

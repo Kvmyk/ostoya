@@ -4,25 +4,28 @@ import (
 	"time"
 )
 
-// Applied records a deployed change. It holds identifiers, hashes and the
-// rollback deadline, never file content.
+// Applied describes one change deployed on one host. It never holds file
+// content: the backup and the written bytes stay on the host, and only their
+// SHA-256 digests reach the controller.
 type Applied struct {
-	ChangeID         string
-	HostID           string
-	BackupRef        string
-	BackupSHA256     [32]byte
-	RollbackDeadline time.Time
-
-	// ApplyID identifies the transaction on the host.
-	ApplyID ID
-	// Service is "sshd", "nginx" or "caddy".
+	// ApplyID is the transaction the change belongs to.
+	ApplyID  ID
+	ChangeID string
+	HostID   string
+	// Service is sshd, nginx or caddy, and Path is its fixed managed file.
 	Service string
-	// Path is the managed file the change wrote.
-	Path string
-	// Existed reports whether Path existed before the change.
-	Existed bool
-	// AfterSHA256 is the checksum of the content written to Path.
+	Path    string
+	// BackupRef is an opaque reference to the host-local backup.
+	BackupRef string
+	// Existed reports whether Path existed before the change. If it did not,
+	// BackupSHA256 is zero and a rollback removes the file.
+	Existed      bool
+	BackupSHA256 [32]byte
+	// AfterSHA256 is the digest of the bytes written to Path.
 	AfterSHA256 [32]byte
-	// Timer names the dead man's switch: "systemd" or "detached".
+	// RollbackDeadline is when the dead man's switch on the host restores
+	// the backup unless the change is confirmed.
+	RollbackDeadline time.Time
+	// Timer is the dead man's switch in use: "systemd" or "detached".
 	Timer string
 }

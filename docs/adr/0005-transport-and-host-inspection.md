@@ -65,6 +65,11 @@ Because the arguments are listed, sudo refuses `wg show wg0 private-key`, `wg sh
 - Lab TLS trust: `lab/nginx-start.sh` publishes each nginx public certificate to the `lab-tls` volume, and `lab/caddy-root.sh` publishes Caddy's internal root `root.crt` there. Keys are never published. The itest entrypoint concatenates `/lab/tls/*.crt` into `/tmp/lab-roots.pem` and sets `SSL_CERT_FILE` to it, so the TLS probe verifies the lab servers against those roots only. Health checks wait for the published certificates, and nginx's check verifies its certificate by name.
 - `make itest` runs the smoke check, then `go mod download` into the `ostoya-gomod` volume. It then starts `docker compose --profile itest run --rm itest`. That service is `golang:1.27` on the internal `lab` network only, with `GOPROXY=off`, `GOFLAGS=-mod=readonly` and the repository mounted read-only. It runs `go test -race -count=1 -tags integration ./...`. Integration tests skip unless `OSTOYA_LAB_CLIENT_KEY` and `OSTOYA_LAB_HOSTKEYS` are set. This settles the wiring that ADR 0003 left open.
 
+### Amendment (K3, ADR 0011)
+
+- `Command.Stdin []byte` carries the managed file to the root helper. It is capped at `MaxInput` (16 KiB), and `Argv` rejects a larger input, so every executor enforces the cap. It is never part of `Command.String`, so file content does not reach logs or errors. Argv stays free of content: argv is visible in `ps` and sudo logs and cannot hold newlines.
+- `Pinger` (`Ping(ctx) error`) is optional. The SSH executor implements it with a `keepalive@openssh.com` global request. Any reply, including a refusal, proves the connection is alive. A missing reply closes the connection. The apply engine uses it to tell whether the original session survived a change.
+
 ## Dependency: golang.org/x/crypto v0.59.0
 
 - Why: SPEC section 5 requires `golang.org/x/crypto/ssh` as the SSH transport, and `ssh/knownhosts` reads OpenSSH known_hosts. The standard library has no SSH implementation.
