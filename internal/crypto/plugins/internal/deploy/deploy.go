@@ -7,7 +7,11 @@ package deploy
 import (
 	"context"
 	"crypto/sha256"
+	"errors"
 	"fmt"
+	"io"
+	"net"
+	"syscall"
 	"time"
 
 	"github.com/Kvmyk/ostoya/internal/core/apply"
@@ -129,8 +133,26 @@ func Rollback(ctx context.Context, d apply.Deployer, t Target, h transport.Host,
 	return nil
 }
 
-// Retry runs check until it succeeds, window elapses or ctx ends. The final
-// error matches plugins.ErrUnhealthy and the last error of check.
+// finalError marks a failed check that must not be repeated.
+type finalError struct{ err error }
+
+func (e finalError) Error() string { return e.err.Error() }
+func (e finalError) Unwrap() error { return e.err }
+
+// Final makes Retry give up and report err.
+func Final(err error) error { return finalError{err} }
+
+// NetworkFailure reports a connection that was refused, cut or timed out, as
+// opposed to an answer from the other side.
+func NetworkFailure(err error) bool {
+	var op *net.OpError
+	return errors.As(err, &op) || errors.Is(err, io.EOF) || errors.Is(err, syscall.ECONNRESET) ||
+		errors.Is(err, context.DeadlineExceeded)
+}
+
+// Retry runs check until it succeeds, returns a Final error, window elapses
+// or ctx ends. The final error matches plugins.ErrUnhealthy and the cause:
+// the error of the last attempt that was not cut off by the window.
 func Retry(ctx context.Context, window, interval time.Duration, check func(context.Context) error) error {
 	if window <= 0 {
 		window = DefaultWindow
@@ -140,20 +162,30 @@ func Retry(ctx context.Context, window, interval time.Duration, check func(conte
 	}
 	ctx, cancel := context.WithTimeout(ctx, window)
 	defer cancel()
-	var last error
+	deadline, _ := ctx.Deadline()
+	var cause error
 	for {
 		err := check(ctx)
 		if err == nil {
 			return nil
 		}
-		// An attempt cut off by the window says less than the one before.
-		if last == nil || ctx.Err() == nil {
-			last = err
+		var final finalError
+		if errors.As(err, &final) {
+			return fmt.Errorf("%w: %w", plugins.ErrUnhealthy, err)
 		}
-		select {
-		case <-ctx.Done():
-			return fmt.Errorf("%w: %w", plugins.ErrUnhealthy, last)
-		case <-time.After(interval):
+		// Dialers enforce the deadline by the clock and can fail before
+		// ctx.Err reports it.
+		over := ctx.Err() != nil || !time.Now().Before(deadline)
+		if cause == nil || !over {
+			cause = err
 		}
+		if !over {
+			select {
+			case <-ctx.Done():
+			case <-time.After(interval):
+				continue
+			}
+		}
+		return fmt.Errorf("%w: %w", plugins.ErrUnhealthy, cause)
 	}
 }

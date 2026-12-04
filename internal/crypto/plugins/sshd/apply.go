@@ -82,7 +82,13 @@ func checkOffer(ctx context.Context, addr string, want []string) error {
 func (p *Plugin) checkLogin(ctx context.Context, h transport.Host) error {
 	e, err := p.conn.Open(ctx, h)
 	if err != nil {
-		return fmt.Errorf("new session: %w", err)
+		err = fmt.Errorf("new session: %w", err)
+		// A rejected login or host key will not change by asking again, and
+		// repeated attempts can get the controller penalised or banned.
+		if !deploy.NetworkFailure(err) {
+			return deploy.Final(err)
+		}
+		return err
 	}
 	defer func() { _ = e.Close() }()
 	res, err := e.Run(ctx, loginCheck)
