@@ -14,23 +14,14 @@ import (
 type endpointFunc func(transport.Host) (addr, serverName string)
 
 // cryptoPluginsFor returns the plugins that deploy changes: sshd, nginx and
-// Caddy. Each must deploy through d, the engine of the running transaction,
-// and the TLS plugins check health at ep (docs/adr/0011).
-//
-// The plugin options that carry d and ep, sshd.WithDeployer,
-// nginx.WithDeployer, nginx.WithEndpoint, caddy.WithDeployer and
-// caddy.WithEndpoint, belong to the K3 plugin work and are wired here once
-// they exist:
-//
-//	sshd.New(conn, sshd.WithDeployer(d)),
-//	nginx.New(conn, nginx.WithDeployer(d), nginx.WithEndpoint(ep)),
-//	caddy.New(conn, caddy.WithDeployer(d), caddy.WithEndpoint(ep)),
-//
-// Until then the plugins have no deployer, their Apply returns
-// plugins.ErrNotImplemented, and every apply stops before a host is changed.
+// Caddy. Each deploys through d, the engine of the running transaction, and
+// the TLS plugins check health at ep (docs/adr/0011).
 func cryptoPluginsFor(conn transport.Connector, d apply.Deployer, ep endpointFunc) []plugins.Plugin {
-	_, _ = d, ep
-	return []plugins.Plugin{sshd.New(conn), nginx.New(conn), caddy.New(conn)}
+	return []plugins.Plugin{
+		sshd.New(conn, sshd.WithDeployer(d)),
+		nginx.New(conn, nginx.WithDeployer(d), nginx.WithEndpoint(ep)),
+		caddy.New(conn, caddy.WithDeployer(d), caddy.WithEndpoint(ep)),
+	}
 }
 
 // applyPlugins indexes cryptoPluginsFor by service name.

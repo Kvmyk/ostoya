@@ -1,8 +1,7 @@
 //go:build integration
 
-// K3 acceptance on the lab targets (SPEC section 13). These tests use the
-// apply contract only: the plugins, the apply.Deployer returned by
-// newLabDeployer and the JSON protocol of the root helper.
+// K3 acceptance on the lab targets (SPEC section 13), through the real apply
+// engine, the crypto plugins and the root helper.
 
 package plugins_test
 
@@ -14,6 +13,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -21,7 +21,9 @@ import (
 	"time"
 
 	"github.com/Kvmyk/ostoya/internal/core/apply"
+	"github.com/Kvmyk/ostoya/internal/core/audit"
 	"github.com/Kvmyk/ostoya/internal/core/plan"
+	"github.com/Kvmyk/ostoya/internal/core/signing"
 	"github.com/Kvmyk/ostoya/internal/core/transport"
 	"github.com/Kvmyk/ostoya/internal/core/transport/transporttest"
 	"github.com/Kvmyk/ostoya/internal/crypto/inventory"
@@ -31,34 +33,61 @@ import (
 	"github.com/Kvmyk/ostoya/internal/crypto/probe"
 )
 
-// labVerifier is the health check the engine runs; the plugins satisfy it.
-type labVerifier interface {
-	Verify(context.Context, transport.Host, plan.Change) error
+// labEngine is the real apply engine with an audit log of its own.
+type labEngine struct {
+	*apply.Engine
+	log string
+	key *signing.PrivateKey
 }
 
-// newLabDeployer returns the apply engine. The engine must use conn for
-// every connection to the host, v as health check and timeout as the dead
-// man's switch delay, with a fresh audit log.
-//
-// TODO(merge): construct the engine of internal/core/apply here. The test
-// fails until then, so the acceptance criteria cannot pass unnoticed.
-func newLabDeployer(t *testing.T, conn transport.Connector, v labVerifier, timeout time.Duration) apply.Deployer {
+// newLabEngine returns an engine that uses conn for every connection to a
+// host and timeout as the dead man's switch delay.
+func newLabEngine(ctx context.Context, t *testing.T, conn transport.Connector, timeout time.Duration) *labEngine {
 	t.Helper()
-	t.Fatalf("apply engine not wired into newLabDeployer (timeout %s, %T, %T)", timeout, conn, v)
-	return nil
+	key, err := signing.GenerateKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	log := filepath.Join(t.TempDir(), "audit.jsonl")
+	w, err := audit.Open(ctx, log, key, audit.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := w.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	return &labEngine{
+		Engine: &apply.Engine{Conn: conn, Audit: w, RollbackAfter: timeout, StepTimeout: time.Minute},
+		log:    log,
+		key:    key,
+	}
 }
 
-var errCut = errors.New("lab: connection dropped")
+// load rebuilds a transaction from the signed audit log, as the confirm and
+// rollback commands do.
+func (e *labEngine) load(ctx context.Context, t *testing.T, id apply.ID) apply.Record {
+	t.Helper()
+	rec, err := apply.Load(ctx, e.log, audit.HeadPathFor(e.log), []signing.PublicKey{e.key.Public()}, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return rec
+}
 
-// wire records the transaction id the engine uses and can drop every
-// connection right after a successful reload.
+var (
+	errCut    = errors.New("lab: connection dropped")
+	errNotYet = errors.New("lab: expected state not reached")
+)
+
+// wire can drop every connection right after a successful reload.
 type wire struct {
 	inner          transport.Connector
 	cutAfterReload bool
 
 	mu   sync.Mutex
 	cut  bool
-	tx   string
 	open []transport.Executor
 }
 
@@ -82,12 +111,6 @@ func (w *wire) isCut() bool {
 	return w.cut
 }
 
-func (w *wire) applyID() string {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	return w.tx
-}
-
 func (w *wire) drop() {
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -107,19 +130,10 @@ func (x *wireExecutor) Run(ctx context.Context, c transport.Command) (transport.
 		return transport.Result{}, errCut
 	}
 	res, err := x.e.Run(ctx, c)
-	if c.Path != apply.HelperPath || len(c.Args) < 3 {
-		return res, err
-	}
-	switch c.Args[0] {
-	case "backup":
-		x.w.mu.Lock()
-		x.w.tx = c.Args[2]
-		x.w.mu.Unlock()
-	case "reload":
-		if x.w.cutAfterReload && err == nil && res.ExitCode == 0 {
-			x.w.drop()
-			return transport.Result{}, errCut
-		}
+	if x.w.cutAfterReload && err == nil && res.ExitCode == 0 &&
+		c.Path == apply.HelperPath && len(c.Args) > 0 && c.Args[0] == apply.VerbReload {
+		x.w.drop()
+		return transport.Result{}, errCut
 	}
 	return res, err
 }
@@ -161,9 +175,14 @@ func applyServices() []applyService {
 	}
 }
 
-func (s applyService) plugin(t *testing.T, w *wire, timeout time.Duration) plugins.Plugin {
+// deploy applies c to h through a fresh engine and the plugin of s.
+func (s applyService) deploy(ctx context.Context, t *testing.T, w *wire, h transport.Host, c plan.Change, timeout time.Duration) (*labEngine, plugins.Plugin, apply.Result, error) {
 	t.Helper()
-	return s.new(w, newLabDeployer(t, w, s.new(w, nil), timeout))
+	e := newLabEngine(ctx, t, w, timeout)
+	p := s.new(w, e.Engine)
+	res, err := e.Apply(ctx, []apply.Target{{Host: h, Units: []apply.Unit{{Change: c, Plugin: p}}}}, "")
+	restoreOnFailure(ctx, t, w.inner, h.ID, s.name, res.ID)
+	return e, p, res, err
 }
 
 func labContext(t *testing.T) context.Context {
@@ -242,21 +261,15 @@ func eventually(ctx context.Context, t *testing.T, window time.Duration, check f
 	}
 }
 
-type helperStatus struct {
-	TX    string `json:"tx"`
-	State string `json:"state"`
-	Timer string `json:"timer"`
-}
-
 // helper runs a helper verb over a new connection of its own.
-func helper(ctx context.Context, conn transport.Connector, host, verb, service, tx string) (helperStatus, int, error) {
-	var st helperStatus
+func helper(ctx context.Context, conn transport.Connector, host, verb, service string, id apply.ID) (apply.Status, int, error) {
+	var st apply.Status
 	e, err := conn.Open(ctx, transporttest.LabHost(host))
 	if err != nil {
 		return st, 0, err
 	}
 	defer func() { _ = e.Close() }()
-	res, err := e.Run(ctx, transport.Command{Path: apply.HelperPath, Args: []string{verb, service, tx}, Sudo: true})
+	res, err := e.Run(ctx, transport.Command{Path: apply.HelperPath, Args: []string{verb, service, id.String()}, Sudo: true})
 	if err != nil {
 		return st, 0, err
 	}
@@ -273,7 +286,7 @@ func assertRestored(ctx context.Context, t *testing.T, s applyService, conn tran
 	eventually(ctx, t, 30*time.Second, func() error {
 		got, err := offers(ctx, s, host)
 		if err != nil || got != before {
-			return fmt.Errorf("%s: offers = %q, %v; want %q", host, got, err, before)
+			return fmt.Errorf("%s: offers = %q, want %q: %w", host, got, before, errors.Join(errNotYet, err))
 		}
 		return nil
 	})
@@ -283,16 +296,16 @@ func assertRestored(ctx context.Context, t *testing.T, s applyService, conn tran
 	}
 }
 
-// restoreOnFailure leaves the shared lab target clean if a test stops early.
-func restoreOnFailure(t *testing.T, conn transport.Connector, host, service string, w *wire) {
+// restoreOnFailure leaves the shared lab target clean if a test fails.
+func restoreOnFailure(ctx context.Context, t *testing.T, conn transport.Connector, host, service string, id apply.ID) {
 	t.Helper()
 	t.Cleanup(func() {
-		if !t.Failed() || w.applyID() == "" {
+		if !t.Failed() || id == "" {
 			return
 		}
-		ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Minute)
 		defer cancel()
-		if st, code, err := helper(ctx, conn, host, "rollback", service, w.applyID()); err != nil || code != 0 {
+		if st, code, err := helper(ctx, conn, host, apply.VerbRollback, service, id); err != nil || code != 0 {
 			t.Logf("%s: cleanup rollback: state %q exit %d: %v", host, st.State, code, err)
 		}
 	})
@@ -308,24 +321,22 @@ func TestLabApplyConfirm(t *testing.T) {
 			h := transporttest.LabHost(s.good)
 			before := mustOffers(ctx, t, s, s.good)
 			c := planGood(ctx, t, s, conn)
-			w := &wire{inner: conn}
-			p := s.plugin(t, w, 5*time.Minute)
-			restoreOnFailure(t, conn, s.good, s.name, w)
 
-			a, err := p.Apply(ctx, h, c)
-			if err != nil {
-				t.Fatal(err)
+			e, p, res, err := s.deploy(ctx, t, &wire{inner: conn}, h, c, 5*time.Minute)
+			if err != nil || res.Outcome != apply.OutcomeArmed || len(res.Applied) != 1 {
+				t.Fatalf("Apply = %+v, %v", res, err)
 			}
-			if string(a.ApplyID) != w.applyID() || a.Service != s.name || a.Path != c.Path || a.Existed ||
+			a := res.Applied[0]
+			if a.ApplyID != res.ID || a.Service != s.name || a.Path != c.Path || a.Existed ||
 				a.AfterSHA256 != sha256.Sum256(c.After) || a.Timer != "detached" || !a.RollbackDeadline.After(time.Now()) {
 				t.Errorf("Applied = %+v", a)
 			}
 			if err := p.Verify(ctx, h, c); err != nil {
 				t.Fatal(err)
 			}
-			st, code, err := helper(ctx, conn, s.good, "confirm", s.name, string(a.ApplyID))
-			if err != nil || code != 0 || st.State != "confirmed" {
-				t.Fatalf("confirm = %+v, exit %d, %v", st, code, err)
+			confirmed, err := e.Confirm(ctx, e.load(ctx, t, res.ID))
+			if err != nil || confirmed.Outcome != apply.OutcomeConfirmed {
+				t.Fatalf("Confirm = %+v, %v", confirmed, err)
 			}
 
 			got := mustOffers(ctx, t, s, s.good)
@@ -336,9 +347,11 @@ func TestLabApplyConfirm(t *testing.T) {
 			} else if !strings.Contains(got, "TLS 1.3/X25519MLKEM768") || strings.Contains(got, "TLS 1.2") {
 				t.Errorf("offers = %q", got)
 			}
+			t.Logf("%s offers after confirm: %s", s.good, got)
 
-			if err := p.Rollback(ctx, h, a); err != nil {
-				t.Fatal(err)
+			restored, err := e.Rollback(ctx, e.load(ctx, t, res.ID))
+			if err != nil || restored.Outcome != apply.OutcomeRolledBack {
+				t.Fatalf("Rollback = %+v, %v", restored, err)
 			}
 			assertRestored(ctx, t, s, conn, s.good, before)
 		})
@@ -357,16 +370,15 @@ func TestLabApplyBrokenConfigRollsBack(t *testing.T) {
 			// The planner would never propose these names for this host.
 			c := planGood(ctx, t, s, conn)
 			c.HostID, c.ID = h.ID, h.ID+"/"+s.name
-			w := &wire{inner: conn}
-			p := s.plugin(t, w, 5*time.Minute)
-			restoreOnFailure(t, conn, s.broken, s.name, w)
 
-			_, err := p.Apply(ctx, h, c)
-			if err == nil || errors.Is(err, plugins.ErrInvalidChange) || errors.Is(err, plugins.ErrStaleChange) || w.applyID() == "" {
-				t.Fatalf("Apply = %v (apply id %q); want a failed validation", err, w.applyID())
+			_, _, res, err := s.deploy(ctx, t, &wire{inner: conn}, h, c, 5*time.Minute)
+			var herr *apply.HelperError
+			if !errors.Is(err, apply.ErrRolledBack) || res.Outcome != apply.OutcomeRolledBack ||
+				!errors.As(err, &herr) || herr.Verb != apply.VerbValidate || herr.Exit != apply.HelperRestored {
+				t.Fatalf("Apply = %+v, %v; want a failed validation rolled back", res, err)
 			}
-			st, code, err := helper(ctx, conn, s.broken, "status", s.name, w.applyID())
-			if err != nil || code != 0 || st.State != "rolled-back" {
+			st, code, err := helper(ctx, conn, s.broken, apply.VerbStatus, s.name, res.ID)
+			if err != nil || code != 0 || st.State != apply.StateRolledBack {
 				t.Fatalf("status = %+v, exit %d, %v", st, code, err)
 			}
 			assertRestored(ctx, t, s, conn, s.broken, before)
@@ -386,31 +398,35 @@ func TestLabApplyDroppedConnectionTimerRollsBack(t *testing.T) {
 			before := mustOffers(ctx, t, s, s.good)
 			c := planGood(ctx, t, s, conn)
 			w := &wire{inner: conn, cutAfterReload: true}
-			p := s.plugin(t, w, timeout)
-			restoreOnFailure(t, conn, s.good, s.name, w)
 
-			if _, err := p.Apply(ctx, h, c); err == nil || !w.isCut() {
-				t.Fatalf("Apply = %v, dropped %v; want a failure after the drop", err, w.isCut())
+			e, _, res, err := s.deploy(ctx, t, w, h, c, timeout)
+			if !errors.Is(err, apply.ErrTimerPending) || res.Outcome != apply.OutcomeTimerPending || !w.isCut() {
+				t.Fatalf("Apply = %+v, %v, dropped %v; want the rollback left to the timer", res, err, w.isCut())
 			}
-			tx := w.applyID()
 			// Still pending: only the timer on the host can undo it now.
 			eventually(ctx, t, 10*time.Second, func() error {
-				st, code, err := helper(ctx, conn, s.good, "status", s.name, tx)
-				if err != nil || code != 0 || st.State != "reloaded" || st.Timer != "detached" {
-					return fmt.Errorf("status after the drop = %+v, exit %d, %v", st, code, err)
+				st, code, err := helper(ctx, conn, s.good, apply.VerbStatus, s.name, res.ID)
+				if err != nil || code != 0 || st.State != apply.StateReloaded || st.Timer != "detached" {
+					return fmt.Errorf("status after the drop = %+v, exit %d: %w", st, code, errors.Join(errNotYet, err))
 				}
 				return nil
 			})
 			eventually(ctx, t, timeout+time.Minute, func() error {
-				st, code, err := helper(ctx, conn, s.good, "status", s.name, tx)
-				if err != nil || st.State != "rolled-back" {
-					return fmt.Errorf("status = %+v, exit %d, %v; want rolled-back", st, code, err)
+				st, code, err := helper(ctx, conn, s.good, apply.VerbStatus, s.name, res.ID)
+				if err != nil || st.State != apply.StateRolledBack {
+					return fmt.Errorf("status = %+v, exit %d, want rolled-back: %w", st, code, errors.Join(errNotYet, err))
 				}
 				return nil
 			})
 			assertRestored(ctx, t, s, conn, s.good, before)
-			st, code, err := helper(ctx, conn, s.good, "confirm", s.name, tx)
-			if err != nil || code != 6 || st.State == "confirmed" {
+
+			// A late confirm fails, both through the engine and on the host.
+			e.Conn = conn
+			if late, err := e.Confirm(ctx, e.load(ctx, t, res.ID)); err == nil {
+				t.Errorf("late Confirm = %+v; want an error", late)
+			}
+			st, code, err := helper(ctx, conn, s.good, apply.VerbConfirm, s.name, res.ID)
+			if err != nil || code != apply.HelperExpired || st.State == apply.StateConfirmed {
 				t.Fatalf("late confirm = %+v, exit %d, %v; want exit 6", st, code, err)
 			}
 		})

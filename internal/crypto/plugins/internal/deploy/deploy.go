@@ -8,7 +8,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"fmt"
-	"regexp"
 	"time"
 
 	"github.com/Kvmyk/ostoya/internal/core/apply"
@@ -27,8 +26,6 @@ const (
 	DefaultInterval = time.Second
 	recheckTimeout  = time.Minute
 )
-
-var applyID = regexp.MustCompile(`^[0-9a-f]{32}$`)
 
 // Target is the service a plugin may change and its managed file.
 type Target struct {
@@ -122,7 +119,8 @@ func Rollback(ctx context.Context, d apply.Deployer, t Target, h transport.Host,
 		return t.invalid("the applied change is for another service or file")
 	case h.ID == "" || a.HostID != h.ID:
 		return t.invalid("the applied change is for another host")
-	case !applyID.MatchString(string(a.ApplyID)):
+	}
+	if _, err := apply.ParseID(string(a.ApplyID)); err != nil {
 		return t.invalid("malformed apply id")
 	}
 	if err := d.Restore(ctx, h, a); err != nil {
