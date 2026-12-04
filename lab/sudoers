@@ -1,7 +1,7 @@
-# Lab only. The inspection user may run exactly these read-only commands as
+# Lab only. The Debian inspection group may run these read-only commands as
 # root. Arguments are listed explicitly, so no other arguments are allowed
 # (for example "wg show wg0 private-key" or "wg show all dump" are refused).
 Defaults:ostoya env_reset, !setenv
-ostoya ALL=(root) NOPASSWD: /usr/sbin/sshd -T, /usr/sbin/nginx -T, /usr/bin/wg show
+%ostoya-inspect ALL=(root) NOPASSWD: /usr/sbin/sshd -T, /usr/sbin/nginx -T, /usr/bin/wg show
 # K3 writes are restricted to the fixed transactional helper.
 ostoya ALL=(root) NOPASSWD: /usr/local/libexec/ostoya-apply, !/usr/local/libexec/ostoya-apply --timer *

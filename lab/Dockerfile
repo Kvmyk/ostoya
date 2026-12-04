@@ -13,7 +13,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 # lab/sudoers. Host keys are generated at container start (target-sshd.sh).
 FROM base AS target
 RUN apt-get update && apt-get install -y --no-install-recommends openssh-server openssl sudo && rm -rf /var/lib/apt/lists/* /etc/ssh/ssh_host_* \
-    && useradd --create-home --shell /bin/sh ostoya && usermod -p '*' ostoya
+    && groupadd --system ostoya-inspect && useradd --create-home --groups ostoya-inspect --shell /bin/sh ostoya && usermod -p '*' ostoya
 COPY lab/sshd_config /etc/ssh/sshd_config
 COPY --chmod=0440 lab/sudoers /etc/sudoers.d/ostoya
 RUN visudo -cf /etc/sudoers
