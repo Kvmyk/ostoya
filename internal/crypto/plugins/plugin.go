@@ -22,8 +22,8 @@ type Plugin interface {
 	Rollback(context.Context, transport.Host, apply.Applied) error
 }
 
-// ErrNotImplemented is returned by plugin operations scheduled for a later
-// stage (Apply, Verify and Rollback in K3).
+// ErrNotImplemented is returned by operations scheduled for a later stage
+// (WireGuard, K4) and by Apply and Rollback of a plugin without a deployer.
 var ErrNotImplemented = errors.New("plugins: operation not implemented yet")
 
 // ErrCannotReachLevel reports that no change the service supports reaches
@@ -35,6 +35,17 @@ var ErrCannotReachLevel = errors.New("plugins: cannot reach the profile's minimu
 // because it is unsafe, foreign, unreadable or was not inspected. Its
 // content is never part of the error.
 var ErrManagedFile = errors.New("plugins: managed file cannot be replaced safely")
+
+// ErrInvalidChange reports a change or applied value that does not belong to
+// the plugin and host, or whose content is not a managed file.
+var ErrInvalidChange = errors.New("plugins: invalid change")
+
+// ErrStaleChange reports that the managed file changed after the plan was
+// made.
+var ErrStaleChange = errors.New("plugins: managed file changed since the plan")
+
+// ErrUnhealthy reports a failed health check.
+var ErrUnhealthy = errors.New("plugins: health check failed")
 
 // LevelError is the error Plan returns when the minimum level cannot be
 // reached. It matches ErrCannotReachLevel with errors.Is. Reason contains only

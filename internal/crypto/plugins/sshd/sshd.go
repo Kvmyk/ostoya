@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/Kvmyk/ostoya/internal/core/apply"
 	"github.com/Kvmyk/ostoya/internal/core/plan"
@@ -32,13 +33,22 @@ var (
 
 // Plugin inspects the OpenSSH server.
 type Plugin struct {
-	conn transport.Connector
+	conn     transport.Connector
+	deployer apply.Deployer
+	// window and interval time the health check; zero means the defaults.
+	window, interval time.Duration
 }
 
 var _ plugins.Plugin = (*Plugin)(nil)
 
 // New returns the sshd plugin using c to reach hosts.
-func New(c transport.Connector) *Plugin { return &Plugin{conn: c} }
+func New(c transport.Connector, opts ...Option) *Plugin {
+	p := &Plugin{conn: c}
+	for _, o := range opts {
+		o(p)
+	}
+	return p
+}
 
 // Name returns "sshd".
 func (*Plugin) Name() string { return Name }
@@ -126,21 +136,6 @@ func (*Plugin) Plan(ctx context.Context, s inventory.State, p policy.Profile) ([
 		return nil, err
 	}
 	return planSSHD(s, p)
-}
-
-// Apply is implemented in stage K3.
-func (*Plugin) Apply(context.Context, transport.Host, plan.Change) (apply.Applied, error) {
-	return apply.Applied{}, hostcmd.NotImplemented(Name, "apply")
-}
-
-// Verify is implemented in stage K3.
-func (*Plugin) Verify(context.Context, transport.Host, plan.Change) error {
-	return hostcmd.NotImplemented(Name, "verify")
-}
-
-// Rollback is implemented in stage K3.
-func (*Plugin) Rollback(context.Context, transport.Host, apply.Applied) error {
-	return hostcmd.NotImplemented(Name, "rollback")
 }
 
 // parseVersion reads "OpenSSH_10.0p2 Debian-7, OpenSSL 3.5.9 29 Sep 2026"
