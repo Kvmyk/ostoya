@@ -71,6 +71,12 @@ type Result struct {
 // obtained from ParseHead. Without a head, entries cut from the end of the
 // log cannot be detected.
 func Verify(ctx context.Context, r io.Reader, trusted []signing.PublicKey, head *Head) (Result, error) {
+	return verify(ctx, r, trusted, head, nil)
+}
+
+// verify is Verify that also calls fn with each entry once its encoding,
+// sequence, chain link and signature have been checked.
+func verify(ctx context.Context, r io.Reader, trusted []signing.PublicKey, head *Head, fn func(Entry) error) (Result, error) {
 	v, err := signing.NewVerifier(signing.PurposeAudit, 1, trusted)
 	if err != nil {
 		return Result{}, fmt.Errorf("audit: verifier: %w", err)
@@ -114,6 +120,11 @@ func Verify(ctx context.Context, r io.Reader, trusted []signing.PublicKey, head 
 		}); err != nil {
 			return Result{}, newVerifyError(lineNo, ErrSignature, err)
 		}
+		if fn != nil {
+			if err := fn(e); err != nil {
+				return Result{}, fmt.Errorf("audit: scan line %d: %w", lineNo, err)
+			}
+		}
 		res.LastHash = lineHash(line)
 		if head != nil && e.Seq == head.Seq {
 			headHash = res.LastHash
@@ -136,6 +147,16 @@ func Verify(ctx context.Context, r io.Reader, trusted []signing.PublicKey, head 
 // VerifyFile verifies the log at logPath. If headPath is not empty, the head
 // file is verified too and is required as soon as the log has entries.
 func VerifyFile(ctx context.Context, logPath, headPath string, trusted []signing.PublicKey) (Result, error) {
+	return Scan(ctx, logPath, headPath, trusted, nil)
+}
+
+// Scan verifies the log at logPath exactly like VerifyFile and calls fn with
+// every entry after that entry's encoding, sequence, chain link and signature
+// were checked. Checks on the whole log (the head) run after the last entry,
+// so a caller may use what fn collected only if Scan returns nil. An error
+// from fn stops the scan and is returned wrapped. A missing log is an error
+// that matches os.ErrNotExist.
+func Scan(ctx context.Context, logPath, headPath string, trusted []signing.PublicKey, fn func(Entry) error) (Result, error) {
 	var head *Head
 	if headPath != "" {
 		h, err := readHeadFile(headPath, trusted)
@@ -149,7 +170,7 @@ func VerifyFile(ctx context.Context, logPath, headPath string, trusted []signing
 		return Result{}, fmt.Errorf("audit: open log: %w", err)
 	}
 	defer func() { _ = f.Close() }()
-	res, err := Verify(ctx, f, trusted, head)
+	res, err := verify(ctx, f, trusted, head, fn)
 	if err != nil {
 		return Result{}, err
 	}
