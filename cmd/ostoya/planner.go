@@ -74,6 +74,7 @@ func planChanges(ctx context.Context, verified policy.Verified, states []invento
 				continue
 			}
 			diffs.WriteString(diff)
+			result.changes = append(result.changes, c)
 			for _, a := range c.PendingActions {
 				result.notes = append(result.notes, fmt.Sprintf("%s: pending %s: %s", name, a.Kind, a.Detail))
 			}

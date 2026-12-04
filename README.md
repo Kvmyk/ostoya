@@ -3,9 +3,10 @@
 Adaptive cryptographic and attack defense for homelabs and small businesses.
 The name `ostoya` is a working name.
 
-> **Status: K2 (crypto policies and plan) in progress. Not usable yet.** `ostoya crypto
-> scan` probes and inspects services; it changes nothing on them. `ostoya-trap`
-> only prints help and its version.
+> **Status: K3 (transactional deployment) in progress. Not usable yet.** `ostoya crypto
+> scan` and `ostoya crypto plan` change nothing on hosts. `ostoya crypto apply`
+> changes hosts only through the root helper of ADR 0010, with automatic
+> rollback. `ostoya-trap` only prints help and its version.
 
 ## Planned modules
 
@@ -74,6 +75,47 @@ a terminal and you type `name@version`.
 | 2 | Usage error. |
 | 3 | The profile was rejected, or a downgrade was not confirmed. Nothing is written to standard output. |
 | 4 | A service cannot reach the minimum level of the profile. |
+
+## Crypto apply, confirm and rollback
+
+```sh
+ostoya crypto apply --profile baseline.profile.json \
+  --host ostoya@ssh-new --host ostoya@nginx-new --canary ssh-new \
+  --identity ./id_ostoya --known-hosts ./known_hosts \
+  --audit-log ./audit.jsonl --audit-key ./audit.key
+ostoya confirm <apply-id> --identity ./id_ostoya --known-hosts ./known_hosts \
+  --audit-log ./audit.jsonl --audit-key ./audit.key
+```
+
+`crypto apply` plans exactly like `crypto plan` and prints the diff. It applies
+nothing unless every host was inspected and every service planned cleanly, and
+it asks you to type `yes` unless you pass `--yes`. Each host then goes through
+one transaction: backup with checksum, the dead man's switch armed on the host
+(default 5 minutes, `--rollback-after`), the managed file written, validated
+(`sshd -t`, `nginx -t`, `caddy validate`) and reloaded. Then comes a health
+check over a new connection while the first connection stays open. The canary
+host (`--canary`, default the first `--host`) goes first and alone. Any failure
+rolls back every host. If a host cannot be reached, its timer restores the
+backup at the deadline.
+
+On success the changes are live and armed. Standard output ends with
+`apply-id: <id>`. Run `ostoya confirm <id>` before the deadline to keep them, or
+`ostoya rollback <id>` to restore the backups. Both commands read the apply
+only from the signed audit log. Every step is an audit entry with ids,
+checksums and the deadline, never file content. Targets need the root helper
+and its single sudo rule (ADR 0010). For nginx and Caddy, `--tls-address` and
+`--server-name` set where the TLS health check connects. See
+[ADR 0011](docs/adr/0011-transactional-apply-engine.md).
+
+| Status | Meaning |
+| --- | --- |
+| 0 | Applied and armed (apply), or done (confirm, rollback). |
+| 1 | Failed with no host changed, or a file or the audit log failed. |
+| 2 | Usage error. |
+| 3 | The profile was rejected (apply). |
+| 4 | A service cannot reach the minimum level (apply). |
+| 5 | Failed, and every host was rolled back automatically. |
+| 6 | Failed, and the rollback is left to the timer on a host that cannot be reached. |
 
 ## Crypto profiles
 
